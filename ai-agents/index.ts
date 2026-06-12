@@ -1,6 +1,7 @@
 import "dotenv/config";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
+import { resolveCorsOrigin, resolveServerPort } from "./src/config/env";
 import { registerChatRoutes } from "./src/routes/chat";
 import { configureOpenRouter } from "./src/services/openrouter-service";
 
@@ -12,7 +13,7 @@ async function main(): Promise<void> {
   });
 
   await app.register(cors, {
-    origin: process.env.CORS_ORIGIN ?? "http://localhost:8079",
+    origin: resolveCorsOrigin(),
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     credentials: true,
   });
@@ -25,7 +26,7 @@ async function main(): Promise<void> {
 
   await registerChatRoutes(app);
 
-  const port = Number(process.env.PORT ?? 3000);
+  const port = resolveServerPort();
 
   await app.listen({
     port,

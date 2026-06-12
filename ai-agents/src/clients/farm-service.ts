@@ -1,9 +1,7 @@
 import axios, { isAxiosError } from "axios";
 import type { ApiResponse } from "../types/api";
 import type { Farm, FarmCrop, FarmSoil } from "../types/farm";
-
-const farmServiceBaseUrl =
-  process.env.FARM_SERVICE_URL ?? "http://localhost:8083/api/v1";
+import { kisansathiApiBaseUrl } from "./api-base";
 
 async function farmRequest<T>(
   path: string,
@@ -11,7 +9,7 @@ async function farmRequest<T>(
 ): Promise<T> {
   try {
     const response = await axios.get<ApiResponse<T>>(
-      `${farmServiceBaseUrl}${path}`,
+      `${kisansathiApiBaseUrl}${path}`,
       {
         params,
         headers: { Accept: "application/json" },

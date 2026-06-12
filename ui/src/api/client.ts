@@ -1,8 +1,8 @@
 import axios from "axios";
+import { resolveApiBaseUrl } from "../config/env";
 import { clearAuth, getStoredToken } from "../utils/auth-storage";
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ?? "/kisansathi/api/v1";
+const API_BASE_URL = resolveApiBaseUrl();
 
 const PUBLIC_PATHS = ["/", "/login", "/register", "/insights"];
 

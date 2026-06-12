@@ -1,5 +1,7 @@
 package com.kisansathi;
 
+import com.kisansathi.config.AgentsProperties;
+import com.kisansathi.config.AppCorsProperties;
 import com.kisansathi.config.AppSecurityProperties;
 import com.kisansathi.config.DataGovProperties;
 import com.kisansathi.config.GeocodingProperties;
@@ -22,6 +24,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableConfigurationProperties({
     JwtProperties.class,
     AppSecurityProperties.class,
+    AppCorsProperties.class,
+    AgentsProperties.class,
     WeatherProperties.class,
     GeocodingProperties.class,
     DataGovProperties.class

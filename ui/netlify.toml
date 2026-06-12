@@ -1,0 +1,21 @@
+# Netlify site settings — set "Base directory" to `ui` in the Netlify dashboard
+# (or deploy from the ui/ folder directly).
+
+[build]
+  command = "npm ci && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+  VITE_NETLIFY = "true"
+
+# Baked-in production API URL (override in Netlify UI if needed)
+[context.production.environment]
+  VITE_API_BASE_URL = "https://kisan-sathi-app.onrender.com/kisansathi/api/v1"
+  VITE_NETLIFY = "true"
+
+# SPA routing for React Router
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

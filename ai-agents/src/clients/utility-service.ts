@@ -1,8 +1,6 @@
 import axios, { isAxiosError } from "axios";
 import type { ApiResponse } from "../types/api";
-
-const utilityServiceBaseUrl =
-  process.env.UTILITY_SERVICE_URL ?? "http://localhost:8082/api/v1";
+import { kisansathiApiBaseUrl } from "./api-base";
 
 export type WeatherReport = {
   id: number;
@@ -35,7 +33,7 @@ export type MarketPrice = {
 
 async function utilityRequest<T>(path: string, params?: Record<string, unknown>): Promise<T> {
   try {
-    const response = await axios.get<ApiResponse<T>>(`${utilityServiceBaseUrl}${path}`, {
+    const response = await axios.get<ApiResponse<T>>(`${kisansathiApiBaseUrl}${path}`, {
       params,
       headers: { Accept: "application/json" },
     });
