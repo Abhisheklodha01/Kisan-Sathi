@@ -25,8 +25,8 @@ public class RegisterUserRequest {
     private String password;
 
     @NotBlank(message = "Role is required")
+    @Pattern(regexp = "^(?i)(USER|FARMER)$", message = "Role must be USER or FARMER")
     private String role;
 
-    @NotBlank(message = "Status is required")
     private String status;
 }

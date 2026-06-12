@@ -4,6 +4,7 @@ import { HiArrowLeft, HiUserPlus } from "react-icons/hi2";
 import { GiWheat } from "react-icons/gi";
 import { useAuth } from "../context/AuthContext";
 import { Button } from "../components/ui/Button";
+import { CustomSelect } from "../components/ui/CustomSelect";
 import { Input } from "../components/ui/Input";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { getErrorMessage } from "../utils/errors";
@@ -16,6 +17,7 @@ export function RegisterPage() {
     email: "",
     phoneNumber: "",
     password: "",
+    role: "FARMER" as "USER" | "FARMER",
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -96,6 +98,17 @@ export function RegisterPage() {
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })}
             required
+          />
+          <CustomSelect
+            label="I am a"
+            value={form.role}
+            onChange={(role) =>
+              setForm({ ...form, role: role as "USER" | "FARMER" })
+            }
+            options={[
+              { value: "FARMER", label: "Farmer", description: "Manage farms and crops" },
+              { value: "USER", label: "User", description: "Explore insights and markets" },
+            ]}
           />
 
           {error && (

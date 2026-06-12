@@ -6,6 +6,10 @@ import java.util.List;
 public interface UserService {
     User createUser(User user);
 
+    User registerUser(User user);
+
+    User createAdminUser(User user);
+
     User getUserById(Long id);
 
     User updateUser(User user);

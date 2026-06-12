@@ -12,9 +12,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class UserServiceImpl implements UserService {
+
+    private static final Set<String> PUBLIC_REGISTRATION_ROLES = Set.of("USER", "FARMER");
 
     @Autowired
     private UserRepository userRepository;
@@ -32,6 +35,28 @@ public class UserServiceImpl implements UserService {
         }
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         return userRepository.save(user);
+    }
+
+    @Override
+    public User registerUser(User user) {
+        String role = user.getRole() == null ? "" : user.getRole().trim().toUpperCase();
+        if (!PUBLIC_REGISTRATION_ROLES.contains(role)) {
+            throw new ApiException(
+                    ApiErrorCode.BAD_REQUEST,
+                    "Registration role must be USER or FARMER");
+        }
+        user.setRole(role);
+        if (user.getStatus() == null || user.getStatus().isBlank()) {
+            user.setStatus("ACTIVE");
+        }
+        return createUser(user);
+    }
+
+    @Override
+    public User createAdminUser(User user) {
+        user.setRole("ADMIN");
+        user.setStatus("ACTIVE");
+        return createUser(user);
     }
 
     @Override

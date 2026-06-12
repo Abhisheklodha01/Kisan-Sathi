@@ -9,12 +9,25 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "app.cors")
 public class AppCorsProperties {
 
-    private String allowedOrigins = "http://localhost:5173";
+    private String allowedOrigins = "http://localhost:5173,https://mykisansathi.netlify.app";
+
+    private String allowedOriginPatterns = "http://localhost:*";
 
     public List<String> getAllowedOriginList() {
-        return Arrays.stream(allowedOrigins.split(","))
+        return splitCsv(allowedOrigins);
+    }
+
+    public List<String> getAllowedOriginPatternList() {
+        return splitCsv(allowedOriginPatterns);
+    }
+
+    private List<String> splitCsv(String value) {
+        if (value == null || value.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(value.split(","))
                 .map(String::trim)
-                .filter(origin -> !origin.isEmpty())
+                .filter(entry -> !entry.isEmpty())
                 .toList();
     }
 }

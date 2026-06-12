@@ -28,6 +28,7 @@ type AuthContextValue = {
     email: string;
     phoneNumber: string;
     password: string;
+    role: "USER" | "FARMER";
   }) => Promise<void>;
   logout: () => void;
 };
@@ -79,10 +80,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email: string;
       phoneNumber: string;
       password: string;
+      role: "USER" | "FARMER";
     }) => {
       const { user: nextUser, token: nextToken } = await registerApi({
         ...payload,
-        role: "FARMER",
         status: "ACTIVE",
       });
       persist(nextUser, nextToken);

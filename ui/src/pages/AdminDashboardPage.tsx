@@ -9,6 +9,7 @@ import {
 import { GiWheat } from "react-icons/gi";
 import { getAdminDashboard } from "../api/admin";
 import { AdminStatCard } from "../components/admin/AdminStatCard";
+import { AdminCreateAdminPanel } from "../components/admin/AdminCreateAdminPanel";
 import { AdminSyncPanel } from "../components/admin/AdminSyncPanel";
 import { Spinner } from "../components/ui/Spinner";
 import { getErrorMessage } from "../utils/errors";
@@ -132,6 +133,8 @@ export function AdminDashboardPage() {
           <AdminStatCard key={card.to} {...card} />
         ))}
       </div>
+
+      <AdminCreateAdminPanel />
 
       <AdminSyncPanel />
     </div>

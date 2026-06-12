@@ -1,16 +1,19 @@
 package com.kisansathi.controller;
 
-import com.kisansathi.mapper.UserMapper;
 import com.kisansathi.entity.User;
+import com.kisansathi.mapper.UserMapper;
 import com.kisansathi.model.ResponseModel;
+import com.kisansathi.security.AdminRoleVerifier;
 import com.kisansathi.service.UserService;
+import com.kisansathi.wrapper.request.CreateAdminUserRequest;
 import com.kisansathi.wrapper.request.ForgotPasswordRequest;
 import com.kisansathi.wrapper.request.LoginRequest;
 import com.kisansathi.wrapper.request.RegisterUserRequest;
 import com.kisansathi.wrapper.request.UpdateUserRequest;
 import com.kisansathi.wrapper.response.UserResponse;
-
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,14 +24,15 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/api/v1/users")
 public class UserController {
 
     @Autowired
     private UserService userService;
+
+    @Autowired
+    private AdminRoleVerifier adminRoleVerifier;
 
     @GetMapping("/get-all-users")
     public ResponseModel<List<UserResponse>> getAllUsers() {
@@ -51,9 +55,23 @@ public class UserController {
     }
 
     @PostMapping("/register")
-    public ResponseModel<UserResponse> createUser(@Valid @RequestBody RegisterUserRequest request) {
-        User user = userService.createUser(UserMapper.toEntity(request));
+    public ResponseModel<UserResponse> registerUser(@Valid @RequestBody RegisterUserRequest request) {
+        User user = userService.registerUser(UserMapper.toEntity(request));
         return ResponseModel.created("User registered successfully", UserResponse.from(user));
+    }
+
+    @PostMapping("/admin/create")
+    public ResponseModel<UserResponse> createAdminUser(
+            HttpServletRequest httpRequest,
+            @Valid @RequestBody CreateAdminUserRequest request) {
+        adminRoleVerifier.requireAdmin(httpRequest);
+        User user = new User();
+        user.setName(request.getName());
+        user.setEmail(request.getEmail());
+        user.setPhoneNumber(request.getPhoneNumber());
+        user.setPassword(request.getPassword());
+        User created = userService.createAdminUser(user);
+        return ResponseModel.created("Admin user created successfully", UserResponse.from(created));
     }
 
     @PutMapping("/update-user/{id}")

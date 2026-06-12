@@ -9,10 +9,11 @@
   NODE_VERSION = "20"
   VITE_NETLIFY = "true"
 
-# Baked-in production API URL (override in Netlify UI if needed)
+# Production — https://mykisansathi.netlify.app
 [context.production.environment]
   VITE_API_BASE_URL = "https://kisan-sathi-app.onrender.com/kisansathi/api/v1"
   VITE_NETLIFY = "true"
+  VITE_UI_ORIGIN = "https://mykisansathi.netlify.app"
 
 # SPA routing for React Router
 [[redirects]]
