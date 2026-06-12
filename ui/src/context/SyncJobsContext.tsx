@@ -45,7 +45,6 @@ type SyncJobsContextValue = {
 const defaultStates = (): Record<SyncJobType, SyncJobState> => ({
   weather: { status: "idle" },
   "data-gov": { status: "idle" },
-  "village-geocoding": { status: "idle" },
 });
 
 const SyncJobsContext = createContext<SyncJobsContextValue | null>(null);
@@ -212,7 +211,6 @@ export function SyncJobsProvider({ children }: { children: ReactNode }) {
       updateStates(() => ({
         weather: { status: "stopped", message: "Stop requested" },
         "data-gov": { status: "stopped", message: "Stop requested" },
-        "village-geocoding": { status: "stopped", message: "Stop requested" },
       }));
       void pollRunningJobs();
     } catch (err) {
@@ -220,11 +218,6 @@ export function SyncJobsProvider({ children }: { children: ReactNode }) {
       updateStates((prev) => ({
         weather: { ...prev.weather, status: "error", message },
         "data-gov": { ...prev["data-gov"], status: "error", message },
-        "village-geocoding": {
-          ...prev["village-geocoding"],
-          status: "error",
-          message,
-        },
       }));
     } finally {
       setStoppingAll(false);

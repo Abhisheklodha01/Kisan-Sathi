@@ -3,6 +3,7 @@ package com.kisansathi.service;
 import com.kisansathi.dto.SyncResult;
 import com.kisansathi.exception.DataGovSyncException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 @Slf4j
@@ -22,6 +23,19 @@ public class DataGovSyncOrchestrator {
         this.marketMasterSyncService = marketMasterSyncService;
         this.marketPriceSyncService = marketPriceSyncService;
         this.syncJobManager = syncJobManager;
+    }
+
+    @Async("backgroundSyncExecutor")
+    public void syncMarketMasterThenPricesAsync() {
+        if (syncJobManager.isRunning(JOB_ID)) {
+            log.info("Data.gov sync pipeline already running");
+            return;
+        }
+        try {
+            syncMarketMasterThenPrices();
+        } catch (DataGovSyncException ex) {
+            log.error("Data.gov sync pipeline failed", ex);
+        }
     }
 
     public boolean syncMarketMasterThenPrices() {

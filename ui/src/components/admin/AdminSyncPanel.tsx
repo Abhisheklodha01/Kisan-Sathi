@@ -1,7 +1,6 @@
 import {
   HiArrowPath,
   HiCloud,
-  HiMapPin,
   HiShoppingCart,
   HiStop,
 } from "react-icons/hi2";
@@ -23,7 +22,7 @@ const SYNC_ITEMS: SyncItem[] = [
   {
     job: "weather",
     label: "Sync weather",
-    description: "Fetch latest forecast for all geocoded villages",
+    description: "Fetch latest forecast for villages with coordinates",
     icon: HiCloud,
   },
   {
@@ -31,12 +30,6 @@ const SYNC_ITEMS: SyncItem[] = [
     label: "Sync market data",
     description: "Refresh mandi master and price data from data.gov.in",
     icon: HiShoppingCart,
-  },
-  {
-    job: "village-geocoding",
-    label: "Sync village geocoding",
-    description: "Resolve missing village coordinates via Nominatim",
-    icon: HiMapPin,
   },
 ];
 
@@ -68,7 +61,7 @@ export function AdminSyncPanel() {
               Data sync
             </h2>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Refresh external weather, market, and geocoding data
+              Refresh external weather and market data
             </p>
           </div>
         </div>

@@ -12,11 +12,14 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 @Slf4j
 @Service
 public class MarketMasterSyncService {
+
+    public static final String JOB_ID = "market-master";
 
     private final DataGovClient dataGovClient;
     private final MarketMasterStoreService marketMasterStoreService;
@@ -32,7 +35,23 @@ public class MarketMasterSyncService {
     }
 
     public SyncResult syncMarketMaster() {
-        return syncMarketMaster("market-master");
+        return syncMarketMaster(JOB_ID);
+    }
+
+    @Async("backgroundSyncExecutor")
+    public void syncMarketMasterAsync() {
+        if (syncJobManager.isRunning(JOB_ID)) {
+            log.info("Market master sync already running");
+            return;
+        }
+        syncJobManager.markStarted(JOB_ID);
+        try {
+            syncMarketMaster(JOB_ID);
+        } catch (Exception ex) {
+            log.error("Market master sync failed", ex);
+        } finally {
+            syncJobManager.markFinished(JOB_ID);
+        }
     }
 
     public SyncResult syncMarketMaster(String jobId) {

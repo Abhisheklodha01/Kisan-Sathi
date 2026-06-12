@@ -1,13 +1,11 @@
 package com.kisansathi.controller;
 
-import com.kisansathi.dto.SyncResult;
 import com.kisansathi.model.ResponseModel;
 import com.kisansathi.security.AdminRoleVerifier;
 import com.kisansathi.service.DataGovSyncOrchestrator;
 import com.kisansathi.service.MarketMasterSyncService;
 import com.kisansathi.service.MarketPriceSyncService;
 import com.kisansathi.service.SyncJobManager;
-import com.kisansathi.service.VillageGeocodingService;
 import com.kisansathi.service.WeatherFetchService;
 import com.kisansathi.wrapper.request.StopSyncRequest;
 import com.kisansathi.wrapper.response.SyncJobResponse;
@@ -27,7 +25,6 @@ public class SchedulerAdminController {
     private final DataGovSyncOrchestrator dataGovSyncOrchestrator;
     private final MarketMasterSyncService marketMasterSyncService;
     private final MarketPriceSyncService marketPriceSyncService;
-    private final VillageGeocodingService villageGeocodingService;
     private final WeatherFetchService weatherFetchService;
     private final SyncJobManager syncJobManager;
     private final AdminRoleVerifier adminRoleVerifier;
@@ -36,14 +33,12 @@ public class SchedulerAdminController {
             DataGovSyncOrchestrator dataGovSyncOrchestrator,
             MarketMasterSyncService marketMasterSyncService,
             MarketPriceSyncService marketPriceSyncService,
-            VillageGeocodingService villageGeocodingService,
             WeatherFetchService weatherFetchService,
             SyncJobManager syncJobManager,
             AdminRoleVerifier adminRoleVerifier) {
         this.dataGovSyncOrchestrator = dataGovSyncOrchestrator;
         this.marketMasterSyncService = marketMasterSyncService;
         this.marketPriceSyncService = marketPriceSyncService;
-        this.villageGeocodingService = villageGeocodingService;
         this.weatherFetchService = weatherFetchService;
         this.syncJobManager = syncJobManager;
         this.adminRoleVerifier = adminRoleVerifier;
@@ -52,55 +47,52 @@ public class SchedulerAdminController {
     @PostMapping("/data-gov")
     public ResponseModel<SyncJobResponse> syncDataGov(HttpServletRequest request) {
         adminRoleVerifier.requireAdmin(request);
-        boolean stopped = dataGovSyncOrchestrator.syncMarketMasterThenPrices();
-        String status = stopped ? "stopped" : "completed";
+        if (syncJobManager.isRunning(DataGovSyncOrchestrator.JOB_ID)) {
+            return ResponseModel.success(
+                    "Market data sync already running",
+                    SyncJobResponse.builder()
+                            .job(DataGovSyncOrchestrator.JOB_ID)
+                            .status("running")
+                            .build());
+        }
+        dataGovSyncOrchestrator.syncMarketMasterThenPricesAsync();
         return ResponseModel.success(
-                "Market master and market price sync " + status,
-                SyncJobResponse.builder()
-                        .job(DataGovSyncOrchestrator.JOB_ID)
-                        .status(status)
-                        .build());
+                "Market master and market price sync started in background",
+                SyncJobResponse.started(DataGovSyncOrchestrator.JOB_ID));
     }
 
     @PostMapping("/market-master")
     public ResponseModel<SyncJobResponse> syncMarketMaster(HttpServletRequest request) {
         adminRoleVerifier.requireAdmin(request);
-        String jobId = "market-master";
-        syncJobManager.markStarted(jobId);
-        try {
-            SyncResult result = marketMasterSyncService.syncMarketMaster(jobId);
-            String status = syncJobManager.isStopRequested(jobId) ? "stopped" : "completed";
+        if (syncJobManager.isRunning(MarketMasterSyncService.JOB_ID)) {
             return ResponseModel.success(
-                    "Market master sync " + status,
-                    SyncJobResponse.fromSyncResult(jobId, result).toBuilder().status(status).build());
-        } finally {
-            syncJobManager.markFinished(jobId);
+                    "Market master sync already running",
+                    SyncJobResponse.builder()
+                            .job(MarketMasterSyncService.JOB_ID)
+                            .status("running")
+                            .build());
         }
+        marketMasterSyncService.syncMarketMasterAsync();
+        return ResponseModel.success(
+                "Market master sync started in background",
+                SyncJobResponse.started(MarketMasterSyncService.JOB_ID));
     }
 
     @PostMapping("/market-prices")
     public ResponseModel<SyncJobResponse> syncMarketPrices(HttpServletRequest request) {
         adminRoleVerifier.requireAdmin(request);
-        String jobId = "market-prices";
-        syncJobManager.markStarted(jobId);
-        try {
-            SyncResult result = marketPriceSyncService.syncMarketPrices(jobId);
-            String status = syncJobManager.isStopRequested(jobId) ? "stopped" : "completed";
+        if (syncJobManager.isRunning(MarketPriceSyncService.JOB_ID)) {
             return ResponseModel.success(
-                    "Market price sync " + status,
-                    SyncJobResponse.fromSyncResult(jobId, result).toBuilder().status(status).build());
-        } finally {
-            syncJobManager.markFinished(jobId);
+                    "Market price sync already running",
+                    SyncJobResponse.builder()
+                            .job(MarketPriceSyncService.JOB_ID)
+                            .status("running")
+                            .build());
         }
-    }
-
-    @PostMapping("/village-geocoding")
-    public ResponseModel<SyncJobResponse> syncVillageGeocoding(HttpServletRequest request) {
-        adminRoleVerifier.requireAdmin(request);
-        villageGeocodingService.processAllPendingAsync();
+        marketPriceSyncService.syncMarketPricesAsync();
         return ResponseModel.success(
-                "Village geocoding started in background",
-                SyncJobResponse.started(VillageGeocodingService.JOB_ID));
+                "Market price sync started in background",
+                SyncJobResponse.started(MarketPriceSyncService.JOB_ID));
     }
 
     @PostMapping("/weather")

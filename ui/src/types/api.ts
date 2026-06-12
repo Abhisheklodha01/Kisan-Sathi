@@ -28,8 +28,8 @@ export type Farm = {
   taluka: string;
   district: string;
   state: string;
-  latitude: string;
-  longitude: string;
+  latitude: string | null;
+  longitude: string | null;
   areaAcres: string;
   preferredLanguage: string;
   createdAt: string;
@@ -82,8 +82,8 @@ export type Village = {
   taluka: string;
   district: string;
   state: string;
-  latitude: number;
-  longitude: number;
+  latitude: number | null;
+  longitude: number | null;
   typicalSoilTypes: string[];
 };
 

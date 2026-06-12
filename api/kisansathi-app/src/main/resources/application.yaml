@@ -68,17 +68,6 @@ weather:
   request-delay-ms: 100
   cron: "0 0 0 * * *"
 
-geocoding:
-  nominatim-base-url: https://nominatim.openstreetmap.org/search
-  user-agent: KisanMind/1.0
-  batch-size: 100
-  parallelism: 6
-  request-delay-ms: 1000
-  rate-limit-backoff-ms: 5000
-  max-retries: 3
-  timezone: Asia/Kolkata
-  cron: "0 0 6 * * *"
-
 logging:
   level:
     com.kisansathi: INFO

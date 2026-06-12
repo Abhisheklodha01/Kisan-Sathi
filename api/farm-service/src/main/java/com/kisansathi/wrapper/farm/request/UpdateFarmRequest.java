@@ -22,10 +22,14 @@ public class UpdateFarmRequest {
     @Size(max = 100, message = "State must be at most 100 characters")
     private String state;
 
-    @Pattern(regexp = "^-?\\d+(\\.\\d+)?$", message = "Latitude must be a valid number")
+    @Pattern(
+            regexp = "^$|^-?\\d+(\\.\\d+)?$",
+            message = "Latitude must be a valid number")
     private String latitude;
 
-    @Pattern(regexp = "^-?\\d+(\\.\\d+)?$", message = "Longitude must be a valid number")
+    @Pattern(
+            regexp = "^$|^-?\\d+(\\.\\d+)?$",
+            message = "Longitude must be a valid number")
     private String longitude;
 
     @Pattern(

@@ -19,17 +19,6 @@ public class SyncExecutorConfig {
         return executor;
     }
 
-    @Bean(name = "geocodingExecutor")
-    public Executor geocodingExecutor(GeocodingProperties properties) {
-        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        executor.setThreadNamePrefix("geocoding-");
-        executor.setCorePoolSize(properties.getParallelism());
-        executor.setMaxPoolSize(properties.getParallelism());
-        executor.setQueueCapacity(properties.getBatchSize() * 4);
-        executor.initialize();
-        return executor;
-    }
-
     @Bean(name = "weatherExecutor")
     public Executor weatherExecutor(WeatherProperties properties) {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();

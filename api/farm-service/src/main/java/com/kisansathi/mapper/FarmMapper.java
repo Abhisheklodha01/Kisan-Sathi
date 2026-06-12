@@ -17,8 +17,8 @@ public final class FarmMapper {
         farm.setTaluka(request.getTaluka());
         farm.setDistrict(request.getDistrict());
         farm.setState(request.getState());
-        farm.setLatitude(request.getLatitude());
-        farm.setLongitude(request.getLongitude());
+        farm.setLatitude(blankToNull(request.getLatitude()));
+        farm.setLongitude(blankToNull(request.getLongitude()));
         farm.setAreaAcres(request.getAreaAcres());
         farm.setPreferredLanguage(request.getPreferredLanguage());
         return farm;
@@ -41,10 +41,10 @@ public final class FarmMapper {
             farm.setState(request.getState());
         }
         if (request.getLatitude() != null) {
-            farm.setLatitude(request.getLatitude());
+            farm.setLatitude(blankToNull(request.getLatitude()));
         }
         if (request.getLongitude() != null) {
-            farm.setLongitude(request.getLongitude());
+            farm.setLongitude(blankToNull(request.getLongitude()));
         }
         if (request.getAreaAcres() != null) {
             farm.setAreaAcres(request.getAreaAcres());
@@ -52,5 +52,12 @@ public final class FarmMapper {
         if (request.getPreferredLanguage() != null) {
             farm.setPreferredLanguage(request.getPreferredLanguage());
         }
+    }
+
+    private static String blankToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value;
     }
 }

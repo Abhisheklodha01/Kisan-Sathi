@@ -97,6 +97,9 @@ export function CreateFarmPage() {
     setError("");
     setLoading(true);
     try {
+      const hasCoords =
+        selectedVillage.latitude != null && selectedVillage.longitude != null;
+
       const created = await createFarm({
         userId: user.id,
         farmName: farm.farmName,
@@ -104,8 +107,12 @@ export function CreateFarmPage() {
         taluka: selectedVillage.taluka,
         district: selectedVillage.district,
         state: selectedVillage.state,
-        latitude: String(selectedVillage.latitude),
-        longitude: String(selectedVillage.longitude),
+        ...(hasCoords
+          ? {
+              latitude: String(selectedVillage.latitude),
+              longitude: String(selectedVillage.longitude),
+            }
+          : {}),
         areaAcres: farm.areaAcres,
         preferredLanguage: farm.preferredLanguage,
       });

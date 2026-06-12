@@ -32,8 +32,8 @@ export async function createFarm(payload: {
   taluka: string;
   district: string;
   state: string;
-  latitude: string;
-  longitude: string;
+  latitude?: string;
+  longitude?: string;
   areaAcres: string;
   preferredLanguage: string;
 }): Promise<Farm> {

@@ -9,11 +9,14 @@ import com.kisansathi.util.DataGovValueParser;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 @Slf4j
 @Service
 public class MarketPriceSyncService {
+
+    public static final String JOB_ID = "market-prices";
 
     private static final String MARKET_TYPE_APMC = "APMC";
     private static final String SOURCE_DATA_GOV = "DATA_GOV";
@@ -32,7 +35,23 @@ public class MarketPriceSyncService {
     }
 
     public SyncResult syncMarketPrices() {
-        return syncMarketPrices("market-prices");
+        return syncMarketPrices(JOB_ID);
+    }
+
+    @Async("backgroundSyncExecutor")
+    public void syncMarketPricesAsync() {
+        if (syncJobManager.isRunning(JOB_ID)) {
+            log.info("Market price sync already running");
+            return;
+        }
+        syncJobManager.markStarted(JOB_ID);
+        try {
+            syncMarketPrices(JOB_ID);
+        } catch (Exception ex) {
+            log.error("Market price sync failed", ex);
+        } finally {
+            syncJobManager.markFinished(JOB_ID);
+        }
     }
 
     public SyncResult syncMarketPrices(String jobId) {
