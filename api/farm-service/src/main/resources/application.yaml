@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: farm-service
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/kisan_mind}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+server:
+  port: ${SERVER_PORT:8083}
+
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    com.kisansathi: DEBUG

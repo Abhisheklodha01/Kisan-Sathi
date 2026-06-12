@@ -1,0 +1,139 @@
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      routes:
+        - id: user-service
+          uri: ${USER_SERVICE_URI:http://localhost:8081}
+          predicates:
+            - Path=/kisansathi/api/v1/users/**
+          filters:
+            - StripPrefix=1
+
+        - id: utility-service
+          uri: ${UTILITY_SERVICE_URI:http://localhost:8082}
+          predicates:
+            - Path=/kisansathi/api/v1/utility/**
+          filters:
+            - StripPrefix=1
+
+        - id: weather-service
+          uri: ${UTILITY_SERVICE_URI:http://localhost:8082}
+          predicates:
+            - Path=/kisansathi/api/v1/weather/**
+          filters:
+            - StripPrefix=1
+
+        - id: market-service
+          uri: ${UTILITY_SERVICE_URI:http://localhost:8082}
+          predicates:
+            - Path=/kisansathi/api/v1/markets/**
+          filters:
+            - StripPrefix=1
+
+        - id: market-price-service
+          uri: ${UTILITY_SERVICE_URI:http://localhost:8082}
+          predicates:
+            - Path=/kisansathi/api/v1/market-prices/**
+          filters:
+            - StripPrefix=1
+
+        - id: analytics-service
+          uri: ${UTILITY_SERVICE_URI:http://localhost:8082}
+          predicates:
+            - Path=/kisansathi/api/v1/analytics/**
+          filters:
+            - StripPrefix=1
+
+        - id: suggestions-service
+          uri: ${UTILITY_SERVICE_URI:http://localhost:8082}
+          predicates:
+            - Path=/kisansathi/api/v1/suggestions/**
+          filters:
+            - StripPrefix=1
+
+        - id: scheduler-sync-service
+          uri: ${SCHEDULER_SERVICE_URI:http://localhost:8084}
+          predicates:
+            - Path=/kisansathi/api/v1/admin/sync/**
+          filters:
+            - StripPrefix=1
+
+        - id: admin-service
+          uri: ${UTILITY_SERVICE_URI:http://localhost:8082}
+          predicates:
+            - Path=/kisansathi/api/v1/admin/**
+          filters:
+            - StripPrefix=1
+
+        - id: farm-service
+          uri: ${FARM_SERVICE_URI:http://localhost:8083}
+          predicates:
+            - Path=/kisansathi/api/v1/farms/**
+          filters:
+            - StripPrefix=1
+
+        - id: farm-crop-service
+          uri: ${FARM_SERVICE_URI:http://localhost:8083}
+          predicates:
+            - Path=/kisansathi/api/v1/farm-crops/**
+          filters:
+            - StripPrefix=1
+
+        - id: farm-soil-service
+          uri: ${FARM_SERVICE_URI:http://localhost:8083}
+          predicates:
+            - Path=/kisansathi/api/v1/farm-soil/**
+          filters:
+            - StripPrefix=1
+
+        - id: crop-revenue-history-service
+          uri: ${FARM_SERVICE_URI:http://localhost:8083}
+          predicates:
+            - Path=/kisansathi/api/v1/crop-revenue-history/**
+          filters:
+            - StripPrefix=1
+
+        - id: village-service
+          uri: ${FARM_SERVICE_URI:http://localhost:8083}
+          predicates:
+            - Path=/kisansathi/api/v1/villages/**
+          filters:
+            - StripPrefix=1
+
+        - id: village-admin-service
+          uri: ${FARM_SERVICE_URI:http://localhost:8083}
+          predicates:
+            - Path=/kisansathi/api/v1/admin/villages/**
+          filters:
+            - StripPrefix=1
+
+        - id: agents-service
+          uri: ${AGENTS_SERVICE_URI:http://localhost:3000}
+          predicates:
+            - Path=/kisansathi/api/v1/agents/**
+          filters:
+            - StripPrefix=1
+
+server:
+  port: ${GATEWAY_PORT:8079}
+
+jwt:
+  secret: ${JWT_SECRET:change-me-use-a-long-random-secret-in-production-must-be-32-chars-min}
+  expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+
+gateway:
+  public-paths:
+    - /kisansathi/api/v1/users/login
+    - /kisansathi/api/v1/users/register
+    - /kisansathi/api/v1/users/forgot-password
+    - /kisansathi/api/v1/villages/search
+    - /kisansathi/api/v1/analytics/public
+    - /kisansathi/api/v1/suggestions
+
+logging:
+  level:
+    org.springframework.cloud.gateway: INFO
+    com.kisansathi: DEBUG

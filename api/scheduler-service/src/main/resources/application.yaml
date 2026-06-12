@@ -1,0 +1,60 @@
+spring:
+  application:
+    name: scheduler-service
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/kisan_mind}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          batch_size: 500
+        order_inserts: true
+        order_updates: true
+
+server:
+  port: ${SERVER_PORT:8084}
+  tomcat:
+    connection-timeout: 600000
+
+data-gov:
+  base-url: https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070
+  api-key: ${DATA_GOV_API_KEY:579b464db66ec23bdd0000014c6de9ad60c440b7686230a59041e15b}
+  page-limit: 1000
+  batch-size: 500
+  timezone: Asia/Kolkata
+  sync-cron: "0 0 2 * * *"
+  request-delay-ms: 100
+  web-client-max-in-memory-mb: 16
+
+weather:
+  open-meteo-base-url: https://api.open-meteo.com/v1/forecast
+  timezone: Asia/Kolkata
+  forecast-days: 7
+  parallelism: 8
+  request-delay-ms: 100
+  cron: "0 0 0 * * *"
+
+geocoding:
+  nominatim-base-url: https://nominatim.openstreetmap.org/search
+  user-agent: KisanMind/1.0
+  batch-size: 100
+  parallelism: 6
+  request-delay-ms: 1000
+  rate-limit-backoff-ms: 5000
+  max-retries: 3
+  timezone: Asia/Kolkata
+  cron: "0 0 6 * * *"
+
+logging:
+  level:
+    com.kisansathi: INFO
