@@ -3,7 +3,7 @@ spring:
     name: user-service
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/kisan_mind}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/kisan-sathi}
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
@@ -11,10 +11,11 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: false
+    open-in-view: false
     properties:
       hibernate:
-        format_sql: true
+        format_sql: false
 
 server:
   port: ${SERVER_PORT:8081}
@@ -25,5 +26,4 @@ jwt:
 
 logging:
   level:
-    org.hibernate.SQL: DEBUG
-    com.kisansathi: DEBUG
+    com.kisansathi: INFO
