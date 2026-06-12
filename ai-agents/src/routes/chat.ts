@@ -3,6 +3,7 @@ import { handleChat } from "../services/chat-service";
 import type { ApiResponse } from "../types/api";
 import type { ChatRequest, ChatResponseData } from "../types/chat";
 import { resolveGatewayUser } from "../utils/headers";
+import { runWithRequestAuth } from "../utils/request-auth";
 
 export async function registerChatRoutes(app: FastifyInstance): Promise<void> {
   app.post<{
@@ -39,15 +40,19 @@ async function handleChatRequest(
     };
   }
 
+  const authorization = resolveAuthorizationHeader(request);
+
   try {
-    const data = await handleChat({
-      message: message.trim(),
-      farmId,
-      conversationId,
-      userId: gatewayUser.userId,
-      userEmail: gatewayUser.email,
-      userRole: gatewayUser.role,
-    });
+    const data = await runWithRequestAuth({ authorization }, () =>
+      handleChat({
+        message: message.trim(),
+        farmId,
+        conversationId,
+        userId: gatewayUser.userId,
+        userEmail: gatewayUser.email,
+        userRole: gatewayUser.role,
+      }),
+    );
 
     return {
       code: 200,
@@ -64,4 +69,17 @@ async function handleChatRequest(
       data: null,
     };
   }
+}
+
+function resolveAuthorizationHeader(
+  request: FastifyRequest<{ Body: ChatRequest }>,
+): string | undefined {
+  const raw = request.headers.authorization;
+  if (typeof raw === "string" && raw.trim()) {
+    return raw.trim();
+  }
+  if (Array.isArray(raw) && raw[0]?.trim()) {
+    return raw[0].trim();
+  }
+  return undefined;
 }

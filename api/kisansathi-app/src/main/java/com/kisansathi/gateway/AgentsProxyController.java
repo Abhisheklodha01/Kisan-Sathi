@@ -48,6 +48,7 @@ public class AgentsProxyController {
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
+        copyHeader(request, headers, HttpHeaders.AUTHORIZATION);
         copyHeader(request, headers, JwtAuthenticationFilter.HEADER_USER_ID);
         copyHeader(request, headers, JwtAuthenticationFilter.HEADER_USER_EMAIL);
         copyHeader(request, headers, JwtAuthenticationFilter.HEADER_USER_ROLE);

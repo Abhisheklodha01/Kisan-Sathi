@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   HiArrowPath,
   HiCloud,
@@ -7,15 +6,11 @@ import {
   HiStop,
 } from "react-icons/hi2";
 import type { IconType } from "react-icons";
-import {
-  stopAllSyncJobs,
-  stopSyncJob,
-  triggerSyncJob,
-  type SyncJobType,
-} from "../../api/sync";
+import type { SyncJobType } from "../../api/sync";
+import { useSyncJobs } from "../../context/SyncJobsContext";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
-import { getErrorMessage } from "../../utils/errors";
+import { ProgressBar } from "../ui/ProgressBar";
 
 type SyncItem = {
   job: SyncJobType;
@@ -45,104 +40,21 @@ const SYNC_ITEMS: SyncItem[] = [
   },
 ];
 
-type SyncState = {
-  status: "idle" | "loading" | "success" | "error";
-  message?: string;
-};
+function isActive(status: string): boolean {
+  return status === "starting" || status === "running";
+}
+
+function statusLabel(status: string): string | undefined {
+  if (status === "starting") return "Starting…";
+  if (status === "running") return "In progress…";
+  if (status === "completed") return "Completed";
+  if (status === "stopped") return "Stopped";
+  return undefined;
+}
 
 export function AdminSyncPanel() {
-  const [states, setStates] = useState<Record<SyncJobType, SyncState>>({
-    weather: { status: "idle" },
-    "data-gov": { status: "idle" },
-    "village-geocoding": { status: "idle" },
-  });
-  const [stoppingAll, setStoppingAll] = useState(false);
-
-  const handleSync = async (job: SyncJobType) => {
-    setStates((prev) => ({
-      ...prev,
-      [job]: { status: "loading" },
-    }));
-
-    try {
-      const result = await triggerSyncJob(job);
-      const message =
-        result.status === "started"
-          ? "Sync started in background"
-          : result.status === "stopped"
-            ? "Sync stopped"
-            : "Sync completed successfully";
-      setStates((prev) => ({
-        ...prev,
-        [job]: {
-          status: "success",
-          message,
-        },
-      }));
-    } catch (err) {
-      setStates((prev) => ({
-        ...prev,
-        [job]: {
-          status: "error",
-          message: getErrorMessage(err, "Sync failed"),
-        },
-      }));
-    }
-  };
-
-  const handleStop = async (job: SyncJobType) => {
-    setStates((prev) => ({
-      ...prev,
-      [job]: { status: "loading", message: "Stopping…" },
-    }));
-    try {
-      await stopSyncJob(job);
-      setStates((prev) => ({
-        ...prev,
-        [job]: { status: "success", message: "Stop requested" },
-      }));
-    } catch (err) {
-      setStates((prev) => ({
-        ...prev,
-        [job]: {
-          status: "error",
-          message: getErrorMessage(err, "Failed to stop sync"),
-        },
-      }));
-    }
-  };
-
-  const handleStopAll = async () => {
-    setStoppingAll(true);
-    try {
-      await stopAllSyncJobs();
-      setStates({
-        weather: { status: "success", message: "Stop requested" },
-        "data-gov": { status: "success", message: "Stop requested" },
-        "village-geocoding": { status: "success", message: "Stop requested" },
-      });
-    } catch (err) {
-      setStates((prev) => ({
-        weather: {
-          ...prev.weather,
-          status: "error",
-          message: getErrorMessage(err, "Failed to stop syncs"),
-        },
-        "data-gov": {
-          ...prev["data-gov"],
-          status: "error",
-          message: getErrorMessage(err, "Failed to stop syncs"),
-        },
-        "village-geocoding": {
-          ...prev["village-geocoding"],
-          status: "error",
-          message: getErrorMessage(err, "Failed to stop syncs"),
-        },
-      }));
-    } finally {
-      setStoppingAll(false);
-    }
-  };
+  const { states, stoppingAll, triggerSync, stopSync, stopAllSyncs } =
+    useSyncJobs();
 
   return (
     <Card className="p-5 sm:p-6">
@@ -165,7 +77,7 @@ export function AdminSyncPanel() {
           size="sm"
           loading={stoppingAll}
           icon={!stoppingAll ? <HiStop className="h-4 w-4" /> : undefined}
-          onClick={() => void handleStopAll()}
+          onClick={() => void stopAllSyncs()}
           className="w-full shrink-0 sm:w-auto"
         >
           Stop all syncs
@@ -175,7 +87,8 @@ export function AdminSyncPanel() {
       <div className="mt-5 space-y-3">
         {SYNC_ITEMS.map(({ job, label, description, icon: Icon }) => {
           const state = states[job];
-          const isLoading = state.status === "loading";
+          const active = isActive(state.status);
+          const badge = statusLabel(state.status);
 
           return (
             <div
@@ -184,13 +97,36 @@ export function AdminSyncPanel() {
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-brand-600 shadow-sm dark:bg-slate-900 dark:text-brand-300">
-                    <Icon className="h-5 w-5" />
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white shadow-sm dark:bg-slate-900 ${
+                      active
+                        ? "text-brand-600 dark:text-brand-300"
+                        : "text-brand-600 dark:text-brand-300"
+                    }`}
+                  >
+                    <Icon
+                      className={`h-5 w-5 ${active ? "animate-spin" : ""}`}
+                    />
                   </div>
                   <div className="min-w-0">
-                    <p className="font-medium text-slate-800 dark:text-slate-100">
-                      {label}
-                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-medium text-slate-800 dark:text-slate-100">
+                        {label}
+                      </p>
+                      {badge && (
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                            active
+                              ? "bg-brand-100 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300"
+                              : state.status === "error"
+                                ? "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300"
+                                : "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300"
+                          }`}
+                        >
+                          {badge}
+                        </span>
+                      )}
+                    </div>
                     <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
                       {description}
                     </p>
@@ -201,34 +137,48 @@ export function AdminSyncPanel() {
                   <Button
                     variant="secondary"
                     size="sm"
-                    loading={isLoading}
-                    icon={!isLoading ? <HiArrowPath className="h-4 w-4" /> : undefined}
+                    loading={state.status === "starting"}
+                    icon={
+                      !active ? <HiArrowPath className="h-4 w-4" /> : undefined
+                    }
                     className="w-full sm:w-auto"
-                    onClick={() => void handleSync(job)}
-                    disabled={isLoading}
+                    onClick={() => void triggerSync(job)}
+                    disabled={active}
                   >
-                    {isLoading ? "Starting…" : "Run sync"}
+                    {active ? "Syncing…" : "Run sync"}
                   </Button>
                   <Button
                     variant="secondary"
                     size="sm"
                     icon={<HiStop className="h-4 w-4" />}
                     className="w-full sm:w-auto"
-                    onClick={() => void handleStop(job)}
-                    disabled={isLoading}
+                    onClick={() => void stopSync(job)}
+                    disabled={!active}
                   >
                     Stop
                   </Button>
                 </div>
               </div>
 
-              {state.status === "success" && state.message && (
-                <p className="mt-2 text-xs font-medium text-brand-700 dark:text-brand-300 sm:text-right">
+              {active && (
+                <ProgressBar
+                  className="mt-3"
+                  label={state.message ?? "Sync in progress…"}
+                />
+              )}
+
+              {!active && state.status === "completed" && state.message && (
+                <p className="mt-2 text-xs font-medium text-brand-700 dark:text-brand-300">
+                  {state.message}
+                </p>
+              )}
+              {state.status === "stopped" && state.message && (
+                <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
                   {state.message}
                 </p>
               )}
               {state.status === "error" && state.message && (
-                <p className="mt-2 text-xs font-medium text-red-600 dark:text-red-400 sm:text-right">
+                <p className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">
                   {state.message}
                 </p>
               )}

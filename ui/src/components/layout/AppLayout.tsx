@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import {
+  HiArrowPath,
   HiArrowRightOnRectangle,
   HiBars3,
   HiChatBubbleLeftRight,
@@ -14,6 +15,7 @@ import {
 } from "react-icons/hi2";
 import { GiWheat } from "react-icons/gi";
 import { useAuth } from "../../context/AuthContext";
+import { SyncJobsProvider, useSyncJobs } from "../../context/SyncJobsContext";
 import { ThemeToggle } from "../ThemeToggle";
 
 const baseNavItems = [
@@ -25,6 +27,18 @@ const baseNavItems = [
 ];
 
 const adminNavItem = { to: "/admin", icon: HiCog6Tooth, label: "Admin" };
+
+function SyncStatusBanner() {
+  const { hasRunningJobs } = useSyncJobs();
+  if (!hasRunningJobs) return null;
+
+  return (
+    <div className="hidden items-center gap-2 rounded-full bg-brand-50 px-3 py-1.5 text-xs font-medium text-brand-700 dark:bg-brand-900/30 dark:text-brand-300 sm:flex">
+      <HiArrowPath className="h-3.5 w-3.5 animate-spin" />
+      Data sync in progress
+    </div>
+  );
+}
 
 export function AppLayout() {
   const { user, logout, isAdmin } = useAuth();
@@ -38,7 +52,8 @@ export function AppLayout() {
   };
 
   return (
-    <div className="flex min-h-screen">
+    <SyncJobsProvider>
+      <div className="flex min-h-screen">
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-40 bg-black/50 lg:hidden"
@@ -118,7 +133,8 @@ export function AppLayout() {
             <HiBars3 className="h-6 w-6" />
           </button>
 
-          <div className="hidden items-center gap-2 lg:flex">
+          <div className="hidden items-center gap-3 lg:flex">
+            <SyncStatusBanner />
             <HiSparkles className="h-4 w-4 text-brand-500" />
             <span className="text-sm text-slate-500 dark:text-slate-400">
               Smart farming advice powered by AI
@@ -133,5 +149,6 @@ export function AppLayout() {
         </main>
       </div>
     </div>
+    </SyncJobsProvider>
   );
 }

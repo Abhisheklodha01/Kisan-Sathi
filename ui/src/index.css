@@ -27,6 +27,16 @@
   --color-navy-800: #132743;
   --color-navy-900: #0b1628;
   --color-navy-950: #070f1c;
+  --animate-sync-slide: sync-slide 1.4s ease-in-out infinite;
+}
+
+@keyframes sync-slide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(400%);
+  }
 }
 
 @layer base {

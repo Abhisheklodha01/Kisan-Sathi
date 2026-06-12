@@ -1,5 +1,6 @@
 import axios, { isAxiosError } from "axios";
 import type { ApiResponse } from "../types/api";
+import { buildApiHeaders } from "../utils/request-auth";
 import { kisansathiApiBaseUrl } from "./api-base";
 
 export type WeatherReport = {
@@ -35,7 +36,7 @@ async function utilityRequest<T>(path: string, params?: Record<string, unknown>)
   try {
     const response = await axios.get<ApiResponse<T>>(`${kisansathiApiBaseUrl}${path}`, {
       params,
-      headers: { Accept: "application/json" },
+      headers: buildApiHeaders(),
     });
 
     const payload = response.data;

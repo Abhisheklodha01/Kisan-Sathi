@@ -1,6 +1,7 @@
 import axios, { isAxiosError } from "axios";
 import type { ApiResponse } from "../types/api";
 import type { Farm, FarmCrop, FarmSoil } from "../types/farm";
+import { buildApiHeaders } from "../utils/request-auth";
 import { kisansathiApiBaseUrl } from "./api-base";
 
 async function farmRequest<T>(
@@ -12,7 +13,7 @@ async function farmRequest<T>(
       `${kisansathiApiBaseUrl}${path}`,
       {
         params,
-        headers: { Accept: "application/json" },
+        headers: buildApiHeaders(),
       },
     );
 
