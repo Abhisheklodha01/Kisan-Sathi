@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
@@ -62,7 +63,7 @@ public class MarketMasterSyncService {
 
         try {
             log.info("Market master sync started");
-            marketMasterStoreService.deleteAll();
+            AtomicBoolean clearedExisting = new AtomicBoolean(false);
 
             Consumer<List<DataGovRecordDto>> pageProcessor = pageRecords -> {
                 totalFetched[0] += pageRecords.size();
@@ -76,6 +77,9 @@ public class MarketMasterSyncService {
                 }
 
                 if (!pageMarkets.isEmpty()) {
+                    if (clearedExisting.compareAndSet(false, true)) {
+                        marketMasterStoreService.deleteAll();
+                    }
                     long inserted = marketMasterStoreService.saveBatch(pageMarkets);
                     totalInserted[0] += inserted;
                     log.info(

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  HiArrowPath,
   HiChatBubbleLeftRight,
   HiMapPin,
   HiPlus,
@@ -23,6 +24,7 @@ export function DashboardPage() {
   const [farms, setFarms] = useState<Farm[]>([]);
   const [analytics, setAnalytics] = useState<AnalyticsDashboard | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [analyticsError, setAnalyticsError] = useState("");
 
   const primaryFarm = farms[0];
@@ -36,51 +38,60 @@ export function DashboardPage() {
     return `Personalized for ${primaryFarm.villageName}, ${primaryFarm.district}`;
   }, [primaryFarm]);
 
+  const loadDashboard = useCallback(async () => {
+    if (!user) return;
+
+    setAnalyticsError("");
+
+    try {
+      const userFarms = await getFarmsByUser(user.id);
+      setFarms(userFarms);
+
+      if (userFarms.length === 0) {
+        setAnalytics(null);
+        return;
+      }
+
+      const cropNames = (
+        await Promise.all(
+          userFarms.map((farm) => getCurrentCrop(farm.id).catch(() => null)),
+        )
+      )
+        .map((crop) => crop?.cropName)
+        .filter((name): name is string => Boolean(name));
+
+      const firstFarm = userFarms[0];
+      try {
+        const dashboard = await getUserDashboard({
+          state: firstFarm.state,
+          district: firstFarm.district,
+          crops: cropNames.length > 0 ? cropNames : undefined,
+          trendDays: 14,
+        });
+        setAnalytics(dashboard);
+      } catch (err) {
+        setAnalyticsError(getErrorMessage(err, "Failed to load analytics"));
+        setAnalytics(null);
+      }
+    } catch (err) {
+      setAnalyticsError(getErrorMessage(err, "Failed to refresh dashboard"));
+    }
+  }, [user]);
+
   useEffect(() => {
     if (!user) return;
-    const userId = user.id;
+    setLoading(true);
+    void loadDashboard().finally(() => setLoading(false));
+  }, [user, loadDashboard]);
 
-    async function loadDashboard() {
-      setLoading(true);
-      setAnalyticsError("");
-
-      try {
-        const userFarms = await getFarmsByUser(userId);
-        setFarms(userFarms);
-
-        if (userFarms.length === 0) {
-          setAnalytics(null);
-          return;
-        }
-
-        const cropNames = (
-          await Promise.all(
-            userFarms.map((farm) => getCurrentCrop(farm.id).catch(() => null)),
-          )
-        )
-          .map((crop) => crop?.cropName)
-          .filter((name): name is string => Boolean(name));
-
-        const firstFarm = userFarms[0];
-        try {
-          const dashboard = await getUserDashboard({
-            state: firstFarm.state,
-            district: firstFarm.district,
-            crops: cropNames.length > 0 ? cropNames : undefined,
-            trendDays: 14,
-          });
-          setAnalytics(dashboard);
-        } catch (err) {
-          setAnalyticsError(getErrorMessage(err, "Failed to load analytics"));
-          setAnalytics(null);
-        }
-      } finally {
-        setLoading(false);
-      }
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await loadDashboard();
+    } finally {
+      setRefreshing(false);
     }
-
-    void loadDashboard();
-  }, [user]);
+  };
 
   if (loading) return <Spinner className="py-20" />;
 
@@ -95,9 +106,19 @@ export function DashboardPage() {
             Your farms, market trends, and weather in one place
           </p>
         </div>
-        <Link to="/farms/new">
-          <Button icon={<HiPlus className="h-4 w-4" />}>Add Farm</Button>
-        </Link>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Button
+            variant="secondary"
+            icon={<HiArrowPath className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />}
+            loading={refreshing}
+            onClick={() => void handleRefresh()}
+          >
+            Refresh
+          </Button>
+          <Link to="/farms/new">
+            <Button icon={<HiPlus className="h-4 w-4" />}>Add Farm</Button>
+          </Link>
+        </div>
       </div>
 
       {analytics ? (

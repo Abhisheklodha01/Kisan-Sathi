@@ -21,16 +21,30 @@ public class MarketPriceStoreService {
     }
 
     @Transactional
-    public long replaceAll(List<MarketPrice> prices) {
+    public void deleteAll() {
         marketPriceRepository.deleteAllPrices();
         marketPriceRepository.flush();
+    }
+
+    @Transactional
+    public long saveBatch(List<MarketPrice> prices) {
+        if (prices.isEmpty()) {
+            return 0;
+        }
 
         int batchSize = properties.getBatchSize();
+        long inserted = 0;
         for (int index = 0; index < prices.size(); index += batchSize) {
             int end = Math.min(index + batchSize, prices.size());
             marketPriceRepository.saveAll(prices.subList(index, end));
+            inserted += end - index;
         }
+        return inserted;
+    }
 
-        return prices.size();
+    @Transactional
+    public long replaceAll(List<MarketPrice> prices) {
+        deleteAll();
+        return saveBatch(prices);
     }
 }

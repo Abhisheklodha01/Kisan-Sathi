@@ -11,6 +11,7 @@ import java.util.Optional;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -27,28 +28,72 @@ public class OpenMeteoClient {
     }
 
     public Optional<OpenMeteoForecast> fetchForecast(VillageMaster village) {
+        if (village.getLatitude() == null || village.getLongitude() == null) {
+            return Optional.empty();
+        }
+        return fetchForecast(village.getLatitude(), village.getLongitude(), village.getId());
+    }
+
+    public Optional<OpenMeteoForecast> fetchForecast(
+            BigDecimal latitude, BigDecimal longitude, Object referenceId) {
         URI uri = UriComponentsBuilder
                 .fromUriString(properties.getOpenMeteoBaseUrl())
-                .queryParam("latitude", village.getLatitude())
-                .queryParam("longitude", village.getLongitude())
+                .queryParam("latitude", latitude)
+                .queryParam("longitude", longitude)
                 .queryParam("current", "temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation")
-                .queryParam("daily", "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max")
+                .queryParam(
+                        "daily",
+                        "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max")
                 .queryParam("forecast_days", properties.getForecastDays())
                 .queryParam("timezone", properties.getTimezone())
                 .build()
                 .encode()
                 .toUri();
 
-        try {
-            OpenMeteoForecast forecast = restTemplate.getForObject(uri, OpenMeteoForecast.class);
-            if (forecast == null || forecast.getDaily() == null) {
-                log.warn("Empty weather response for village id={}", village.getId());
+        int maxAttempts = Math.max(1, properties.getMaxRetries() + 1);
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                OpenMeteoForecast forecast = restTemplate.getForObject(uri, OpenMeteoForecast.class);
+                if (forecast == null || forecast.getDaily() == null) {
+                    log.warn("Empty weather response for reference={}", referenceId);
+                    return Optional.empty();
+                }
+                return Optional.of(forecast);
+            } catch (HttpStatusCodeException ex) {
+                if (ex.getStatusCode().value() == 429 && attempt < maxAttempts) {
+                    long backoffMs = properties.getRateLimitBackoffMs() * attempt;
+                    log.warn(
+                            "Open-Meteo rate limited for reference={}, retry {}/{} in {}ms",
+                            referenceId,
+                            attempt,
+                            properties.getMaxRetries(),
+                            backoffMs);
+                    sleep(backoffMs);
+                    continue;
+                }
+                log.error(
+                        "Weather fetch failed for reference={} status={}",
+                        referenceId,
+                        ex.getStatusCode().value(),
+                        ex);
+                return Optional.empty();
+            } catch (Exception ex) {
+                log.error("Weather fetch failed for reference={}", referenceId, ex);
                 return Optional.empty();
             }
-            return Optional.of(forecast);
-        } catch (Exception ex) {
-            log.error("Weather fetch failed for village id={}", village.getId(), ex);
-            return Optional.empty();
+        }
+
+        return Optional.empty();
+    }
+
+    private void sleep(long delayMs) {
+        if (delayMs <= 0) {
+            return;
+        }
+        try {
+            Thread.sleep(delayMs);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
         }
     }
 

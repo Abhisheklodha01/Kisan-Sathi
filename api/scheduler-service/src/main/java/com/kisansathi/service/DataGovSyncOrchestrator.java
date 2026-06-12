@@ -31,42 +31,47 @@ public class DataGovSyncOrchestrator {
             log.info("Data.gov sync pipeline already running");
             return;
         }
+        syncJobManager.markStarted(JOB_ID);
         try {
-            syncMarketMasterThenPrices();
+            runPipeline();
         } catch (DataGovSyncException ex) {
             log.error("Data.gov sync pipeline failed", ex);
+        } finally {
+            syncJobManager.markFinished(JOB_ID);
         }
     }
 
     public boolean syncMarketMasterThenPrices() {
         syncJobManager.markStarted(JOB_ID);
-        boolean stopped = false;
         try {
-            log.info("Data.gov sync pipeline started");
-            SyncResult marketMasterResult = marketMasterSyncService.syncMarketMaster(JOB_ID);
-            log.info(
-                    "Market master sync finished, starting market price sync inserted={}",
-                    marketMasterResult.getInsertedRecords());
-
-            if (syncJobManager.isStopRequested(JOB_ID)) {
-                log.info("Data.gov sync pipeline stopped before market prices");
-                stopped = true;
-                return true;
-            }
-
-            SyncResult marketPriceResult = marketPriceSyncService.syncMarketPrices(JOB_ID);
-            stopped = syncJobManager.isStopRequested(JOB_ID);
-            log.info(
-                    "Data.gov sync pipeline {} marketMasterInserted={} marketPriceInserted={}",
-                    stopped ? "stopped" : "completed",
-                    marketMasterResult.getInsertedRecords(),
-                    marketPriceResult.getInsertedRecords());
-            return stopped;
+            return runPipeline();
         } catch (DataGovSyncException ex) {
             log.error("Data.gov sync pipeline failed", ex);
             throw ex;
         } finally {
             syncJobManager.markFinished(JOB_ID);
         }
+    }
+
+    private boolean runPipeline() {
+        log.info("Data.gov sync pipeline started");
+        SyncResult marketMasterResult = marketMasterSyncService.syncMarketMaster(JOB_ID);
+        log.info(
+                "Market master sync finished, starting market price sync inserted={}",
+                marketMasterResult.getInsertedRecords());
+
+        if (syncJobManager.isStopRequested(JOB_ID)) {
+            log.info("Data.gov sync pipeline stopped before market prices");
+            return true;
+        }
+
+        SyncResult marketPriceResult = marketPriceSyncService.syncMarketPrices(JOB_ID);
+        boolean stopped = syncJobManager.isStopRequested(JOB_ID);
+        log.info(
+                "Data.gov sync pipeline {} marketMasterInserted={} marketPriceInserted={}",
+                stopped ? "stopped" : "completed",
+                marketMasterResult.getInsertedRecords(),
+                marketPriceResult.getInsertedRecords());
+        return stopped;
     }
 }

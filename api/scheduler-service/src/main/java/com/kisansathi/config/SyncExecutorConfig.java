@@ -18,15 +18,4 @@ public class SyncExecutorConfig {
         executor.initialize();
         return executor;
     }
-
-    @Bean(name = "weatherExecutor")
-    public Executor weatherExecutor(WeatherProperties properties) {
-        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
-        executor.setThreadNamePrefix("weather-");
-        executor.setCorePoolSize(properties.getParallelism());
-        executor.setMaxPoolSize(properties.getParallelism());
-        executor.setQueueCapacity(512);
-        executor.initialize();
-        return executor;
-    }
 }

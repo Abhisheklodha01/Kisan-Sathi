@@ -53,19 +53,24 @@ app:
 data-gov:
   base-url: https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070
   api-key: ${DATA_GOV_API_KEY:579b464db66ec23bdd0000014c6de9ad60c440b7686230a59041e15b}
-  page-limit: 1000
+  page-limit: 500
   batch-size: 500
   timezone: Asia/Kolkata
   sync-cron: "0 0 2 * * *"
-  request-delay-ms: 100
-  web-client-max-in-memory-mb: 16
+  request-delay-ms: 250
+  connect-timeout-ms: 30000
+  read-timeout-ms: 120000
+  max-retries: 4
+  retry-backoff-ms: 3000
 
 weather:
   open-meteo-base-url: https://api.open-meteo.com/v1/forecast
   timezone: Asia/Kolkata
   forecast-days: 7
-  parallelism: 8
-  request-delay-ms: 100
+  parallelism: 1
+  request-delay-ms: 500
+  rate-limit-backoff-ms: 2000
+  max-retries: 3
   cron: "0 0 0 * * *"
 
 logging:

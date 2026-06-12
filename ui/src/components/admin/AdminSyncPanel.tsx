@@ -22,7 +22,7 @@ const SYNC_ITEMS: SyncItem[] = [
   {
     job: "weather",
     label: "Sync weather",
-    description: "Fetch latest forecast for villages with coordinates",
+    description: "Fetch latest forecast once per district and apply to all villages",
     icon: HiCloud,
   },
   {

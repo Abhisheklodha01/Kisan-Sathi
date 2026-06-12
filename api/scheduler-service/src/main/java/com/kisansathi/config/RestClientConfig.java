@@ -1,12 +1,12 @@
 package com.kisansathi.config;
 
+import java.time.Duration;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestTemplate;
-import org.springframework.web.reactive.function.client.WebClient;
 
 @Configuration
 public class RestClientConfig {
@@ -17,13 +17,12 @@ public class RestClientConfig {
     }
 
     @Bean
-    public WebClient dataGovWebClient(DataGovProperties properties) {
-        return WebClient.builder()
-                .baseUrl(properties.getBaseUrl())
+    public RestTemplate dataGovRestTemplate(RestTemplateBuilder builder, DataGovProperties properties) {
+        return builder
+                .setConnectTimeout(Duration.ofMillis(properties.getConnectTimeoutMs()))
+                .setReadTimeout(Duration.ofMillis(properties.getReadTimeoutMs()))
                 .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
-                .codecs(configurer -> configurer
-                        .defaultCodecs()
-                        .maxInMemorySize(properties.getWebClientMaxInMemoryMb() * 1024 * 1024))
+                .defaultHeader(HttpHeaders.USER_AGENT, "Kisansathi/1.0")
                 .build();
     }
 }
