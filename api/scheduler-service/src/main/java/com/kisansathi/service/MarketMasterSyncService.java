@@ -20,15 +20,22 @@ public class MarketMasterSyncService {
 
     private final DataGovClient dataGovClient;
     private final MarketMasterStoreService marketMasterStoreService;
+    private final SyncJobManager syncJobManager;
 
     public MarketMasterSyncService(
             DataGovClient dataGovClient,
-            MarketMasterStoreService marketMasterStoreService) {
+            MarketMasterStoreService marketMasterStoreService,
+            SyncJobManager syncJobManager) {
         this.dataGovClient = dataGovClient;
         this.marketMasterStoreService = marketMasterStoreService;
+        this.syncJobManager = syncJobManager;
     }
 
     public SyncResult syncMarketMaster() {
+        return syncMarketMaster("market-master");
+    }
+
+    public SyncResult syncMarketMaster(String jobId) {
         long startedAt = System.currentTimeMillis();
         Set<MarketKey> seenMarkets = new HashSet<>();
         long[] totalFetched = {0};
@@ -60,9 +67,14 @@ public class MarketMasterSyncService {
                 }
             };
 
-            dataGovClient.forEachPage(pageProcessor);
+            dataGovClient.forEachPage(
+                    pageProcessor,
+                    () -> !syncJobManager.isStopRequested(jobId));
 
             long executionTimeMs = System.currentTimeMillis() - startedAt;
+            if (syncJobManager.isStopRequested(jobId)) {
+                log.info("Market master sync stopped by user");
+            }
             SyncResult result = SyncResult.builder()
                     .totalRecordsFetched(totalFetched[0])
                     .uniqueRecords(seenMarkets.size())

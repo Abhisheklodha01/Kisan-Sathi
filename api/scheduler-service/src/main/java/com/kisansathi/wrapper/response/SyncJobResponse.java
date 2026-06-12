@@ -8,7 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
-@Builder
+@Builder(toBuilder = true)
 @NoArgsConstructor
 @AllArgsConstructor
 public class SyncJobResponse {
@@ -44,6 +44,20 @@ public class SyncJobResponse {
         return SyncJobResponse.builder()
                 .job(job)
                 .status("started")
+                .build();
+    }
+
+    public static SyncJobResponse stopped(String job) {
+        return SyncJobResponse.builder()
+                .job(job)
+                .status("stopped")
+                .build();
+    }
+
+    public static SyncJobResponse stopRequested(String job) {
+        return SyncJobResponse.builder()
+                .job(job)
+                .status("stop_requested")
                 .build();
     }
 }

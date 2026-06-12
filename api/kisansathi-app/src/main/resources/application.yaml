@@ -33,7 +33,9 @@ jwt:
   expiration-ms: ${JWT_EXPIRATION_MS:86400000}
 
 agents:
-  service-url: ${AGENTS_SERVICE_URL:http://localhost:3000}
+  service-url: ${AGENTS_SERVICE_URL:https://kisan-sathi-ai.onrender.com}
+  connect-timeout-ms: ${AGENTS_CONNECT_TIMEOUT_MS:10000}
+  read-timeout-ms: ${AGENTS_READ_TIMEOUT_MS:120000}
 
 app:
   cors:

@@ -20,23 +20,35 @@ public class MarketPriceSyncService {
 
     private final DataGovClient dataGovClient;
     private final MarketPriceStoreService marketPriceStoreService;
+    private final SyncJobManager syncJobManager;
 
     public MarketPriceSyncService(
             DataGovClient dataGovClient,
-            MarketPriceStoreService marketPriceStoreService) {
+            MarketPriceStoreService marketPriceStoreService,
+            SyncJobManager syncJobManager) {
         this.dataGovClient = dataGovClient;
         this.marketPriceStoreService = marketPriceStoreService;
+        this.syncJobManager = syncJobManager;
     }
 
     public SyncResult syncMarketPrices() {
+        return syncMarketPrices("market-prices");
+    }
+
+    public SyncResult syncMarketPrices(String jobId) {
         long startedAt = System.currentTimeMillis();
         long failedRecords = 0;
 
         try {
-            List<DataGovRecordDto> records = dataGovClient.fetchAllRecords();
+            List<DataGovRecordDto> records = dataGovClient.fetchAllRecords(
+                    () -> !syncJobManager.isStopRequested(jobId));
             List<MarketPrice> prices = new ArrayList<>(records.size());
 
             for (DataGovRecordDto record : records) {
+                if (syncJobManager.isStopRequested(jobId)) {
+                    log.info("Market price sync stopped by user during transform");
+                    break;
+                }
                 try {
                     MarketPrice price = toEntity(record);
                     if (price != null) {
@@ -52,6 +64,9 @@ public class MarketPriceSyncService {
 
             long inserted = marketPriceStoreService.replaceAll(prices);
             long executionTimeMs = System.currentTimeMillis() - startedAt;
+            if (syncJobManager.isStopRequested(jobId)) {
+                log.info("Market price sync stopped by user");
+            }
 
             SyncResult result = SyncResult.builder()
                     .totalRecordsFetched(records.size())

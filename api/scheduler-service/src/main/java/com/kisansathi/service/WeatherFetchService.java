@@ -32,18 +32,23 @@ public class WeatherFetchService {
     private final OpenMeteoClient openMeteoClient;
     private final WeatherProperties properties;
     private final Executor weatherExecutor;
+    private final SyncJobManager syncJobManager;
+
+    public static final String JOB_ID = "weather";
 
     public WeatherFetchService(
             VillageRepository villageRepository,
             WeatherReportStoreService weatherReportStoreService,
             OpenMeteoClient openMeteoClient,
             WeatherProperties properties,
-            @Qualifier("weatherExecutor") Executor weatherExecutor) {
+            @Qualifier("weatherExecutor") Executor weatherExecutor,
+            SyncJobManager syncJobManager) {
         this.villageRepository = villageRepository;
         this.weatherReportStoreService = weatherReportStoreService;
         this.openMeteoClient = openMeteoClient;
         this.properties = properties;
         this.weatherExecutor = weatherExecutor;
+        this.syncJobManager = syncJobManager;
     }
 
     @Async("backgroundSyncExecutor")
@@ -52,6 +57,15 @@ public class WeatherFetchService {
     }
 
     public void fetchAndStoreAll() {
+        syncJobManager.markStarted(JOB_ID);
+        try {
+            fetchAndStoreAllInternal();
+        } finally {
+            syncJobManager.markFinished(JOB_ID);
+        }
+    }
+
+    private void fetchAndStoreAllInternal() {
         List<VillageMaster> villages = villageRepository.findVillagesWithCoordinates();
         if (villages.isEmpty()) {
             log.info("No villages with coordinates for weather fetch");
@@ -66,20 +80,32 @@ public class WeatherFetchService {
         AtomicInteger success = new AtomicInteger();
         AtomicInteger failed = new AtomicInteger();
 
-        List<CompletableFuture<Void>> futures = villages.stream()
-                .map(village -> CompletableFuture.runAsync(
-                        () -> {
-                            if (fetchAndStoreForVillage(village)) {
-                                success.incrementAndGet();
-                            } else {
-                                failed.incrementAndGet();
-                            }
-                        },
-                        weatherExecutor))
-                .toList();
+        List<CompletableFuture<Void>> futures = new ArrayList<>();
+        for (VillageMaster village : villages) {
+            if (syncJobManager.isStopRequested(JOB_ID)) {
+                log.info("Weather fetch stop requested, skipping remaining villages");
+                break;
+            }
+            futures.add(CompletableFuture.runAsync(
+                    () -> {
+                        if (syncJobManager.isStopRequested(JOB_ID)) {
+                            return;
+                        }
+                        if (fetchAndStoreForVillage(village)) {
+                            success.incrementAndGet();
+                        } else {
+                            failed.incrementAndGet();
+                        }
+                    },
+                    weatherExecutor));
+        }
 
         CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new)).join();
-        log.info("Weather fetch finished, success={}, failed={}", success.get(), failed.get());
+        if (syncJobManager.isStopRequested(JOB_ID)) {
+            log.info("Weather fetch stopped, success={}, failed={}", success.get(), failed.get());
+        } else {
+            log.info("Weather fetch finished, success={}, failed={}", success.get(), failed.get());
+        }
     }
 
     public boolean fetchAndStoreForVillage(VillageMaster village) {

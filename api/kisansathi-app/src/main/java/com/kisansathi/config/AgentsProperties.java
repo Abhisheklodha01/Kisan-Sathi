@@ -7,5 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "agents")
 public class AgentsProperties {
 
-    private String serviceUrl = "http://localhost:3000";
+    private String serviceUrl = "https://kisan-sathi-ai.onrender.com";
+    private long connectTimeoutMs = 10_000;
+    private long readTimeoutMs = 120_000;
 }

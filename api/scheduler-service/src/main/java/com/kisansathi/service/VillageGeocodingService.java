@@ -27,18 +27,23 @@ public class VillageGeocodingService {
     private final GeocodingProperties properties;
     private final Executor geocodingExecutor;
     private final TransactionTemplate transactionTemplate;
+    private final SyncJobManager syncJobManager;
+
+    public static final String JOB_ID = "village-geocoding";
 
     public VillageGeocodingService(
             VillageRepository villageRepository,
             NominatimClient nominatimClient,
             GeocodingProperties properties,
             @Qualifier("geocodingExecutor") Executor geocodingExecutor,
-            TransactionTemplate transactionTemplate) {
+            TransactionTemplate transactionTemplate,
+            SyncJobManager syncJobManager) {
         this.villageRepository = villageRepository;
         this.nominatimClient = nominatimClient;
         this.properties = properties;
         this.geocodingExecutor = geocodingExecutor;
         this.transactionTemplate = transactionTemplate;
+        this.syncJobManager = syncJobManager;
     }
 
     @Async("backgroundSyncExecutor")
@@ -53,18 +58,27 @@ public class VillageGeocodingService {
     }
 
     public void processAllPending() {
-        log.info("Geocoding full sync started");
-        int batches = 0;
-        while (true) {
-            List<VillageMaster> villages = villageRepository.findVillagesWithoutCoordinates(
-                    PageRequest.of(0, properties.getBatchSize()));
-            if (villages.isEmpty()) {
-                break;
+        syncJobManager.markStarted(JOB_ID);
+        try {
+            log.info("Geocoding full sync started");
+            int batches = 0;
+            while (!syncJobManager.isStopRequested(JOB_ID)) {
+                List<VillageMaster> villages = villageRepository.findVillagesWithoutCoordinates(
+                        PageRequest.of(0, properties.getBatchSize()));
+                if (villages.isEmpty()) {
+                    break;
+                }
+                batches++;
+                processBatchParallel(villages);
             }
-            batches++;
-            processBatchParallel(villages);
+            if (syncJobManager.isStopRequested(JOB_ID)) {
+                log.info("Geocoding full sync stopped, batches={}", batches);
+            } else {
+                log.info("Geocoding full sync finished, batches={}", batches);
+            }
+        } finally {
+            syncJobManager.markFinished(JOB_ID);
         }
-        log.info("Geocoding full sync finished, batches={}", batches);
     }
 
     private void processBatchParallel(List<VillageMaster> villages) {
@@ -83,8 +97,16 @@ public class VillageGeocodingService {
 
         List<CompletableFuture<Void>> futures = new ArrayList<>();
         for (VillageMaster village : villages) {
+            if (syncJobManager.isStopRequested(JOB_ID)) {
+                break;
+            }
             futures.add(CompletableFuture.runAsync(
-                    () -> geocodeAndSave(village.getId(), updated, skipped),
+                    () -> {
+                        if (syncJobManager.isStopRequested(JOB_ID)) {
+                            return;
+                        }
+                        geocodeAndSave(village.getId(), updated, skipped);
+                    },
                     geocodingExecutor));
         }
 

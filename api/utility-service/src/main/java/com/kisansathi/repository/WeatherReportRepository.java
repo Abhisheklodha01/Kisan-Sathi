@@ -53,4 +53,6 @@ public interface WeatherReportRepository extends JpaRepository<WeatherReport, Lo
             @Param("state") String state,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate);
+
+    void deleteByVillageId(Long villageId);
 }

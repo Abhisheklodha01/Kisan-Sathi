@@ -7,6 +7,7 @@ import com.kisansathi.exception.DataGovApiException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatusCode;
@@ -29,6 +30,12 @@ public class DataGovClient {
     }
 
     public void forEachPage(Consumer<List<DataGovRecordDto>> pageConsumer) {
+        forEachPage(pageConsumer, () -> true);
+    }
+
+    public void forEachPage(
+            Consumer<List<DataGovRecordDto>> pageConsumer,
+            BooleanSupplier shouldContinue) {
         validateApiKey();
 
         List<DataGovRecordDto> allRecords = new ArrayList<>();
@@ -36,7 +43,7 @@ public class DataGovClient {
         int pageLimit = properties.getPageLimit();
         Integer reportedTotal = null;
 
-        while (true) {
+        while (shouldContinue.getAsBoolean()) {
             DataGovApiResponse response = fetchPage(offset);
             List<DataGovRecordDto> pageRecords = response.getRecords() == null
                     ? List.of()
@@ -49,6 +56,11 @@ public class DataGovClient {
 
             pageConsumer.accept(pageRecords);
             allRecords.addAll(pageRecords);
+
+            if (!shouldContinue.getAsBoolean()) {
+                log.info("Data.gov pagination stopped at offset={}", offset);
+                break;
+            }
 
             if (response.getTotal() != null && response.getTotal() > 0) {
                 reportedTotal = response.getTotal();
@@ -73,8 +85,12 @@ public class DataGovClient {
     }
 
     public List<DataGovRecordDto> fetchAllRecords() {
+        return fetchAllRecords(() -> true);
+    }
+
+    public List<DataGovRecordDto> fetchAllRecords(BooleanSupplier shouldContinue) {
         List<DataGovRecordDto> allRecords = new ArrayList<>();
-        forEachPage(allRecords::addAll);
+        forEachPage(allRecords::addAll, shouldContinue);
         return allRecords;
     }
 
