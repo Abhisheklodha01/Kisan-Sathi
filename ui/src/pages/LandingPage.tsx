@@ -1,12 +1,12 @@
 import { Link } from "react-router-dom";
 import {
   HiArrowRight,
+  HiChartBar,
   HiChatBubbleLeftRight,
   HiCloud,
   HiSparkles,
 } from "react-icons/hi2";
 import { GiPlantRoots, GiWheat } from "react-icons/gi";
-import { MdAgriculture } from "react-icons/md";
 import { useAuth } from "../context/AuthContext";
 import { Button } from "../components/ui/Button";
 import { ThemeToggle } from "../components/ThemeToggle";
@@ -50,19 +50,26 @@ export function LandingPage() {
   return (
     <div className="min-h-screen">
       {/* Navbar */}
-      <header className="sticky top-0 z-50 border-b border-border-light bg-white/80 backdrop-blur-xl dark:border-border-dark dark:bg-navy-900/80">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 lg:px-8">
-          <Link to="/" className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl gradient-brand shadow-lg shadow-brand-600/30">
-              <GiWheat className="h-5 w-5 text-white" />
+      <header className="sticky top-0 z-50 border-b border-border-light bg-white/90 backdrop-blur-xl dark:border-border-dark dark:bg-navy-900/90">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4 lg:px-8">
+          <Link to="/" className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl gradient-brand shadow-lg shadow-brand-600/30 sm:h-10 sm:w-10">
+              <GiWheat className="h-4 w-4 text-white sm:h-5 sm:w-5" />
             </div>
-            <span className="text-xl font-bold text-slate-900 dark:text-white">
+            <span className="truncate text-lg font-bold text-slate-900 dark:text-white sm:text-xl">
               Kisansathi
             </span>
           </Link>
 
-          <div className="flex items-center gap-3">
-            <Link to="/insights">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+            <Link
+              to="/insights"
+              className="hidden rounded-xl p-2 text-slate-600 hover:bg-slate-100 sm:inline-flex dark:text-slate-300 dark:hover:bg-slate-800"
+              title="Market insights"
+            >
+              <HiChartBar className="h-5 w-5" />
+            </Link>
+            <Link to="/insights" className="hidden md:block">
               <Button variant="ghost" size="sm">
                 Market insights
               </Button>
@@ -70,16 +77,22 @@ export function LandingPage() {
             <ThemeToggle />
             {isReady && isAuthenticated ? (
               <Link to="/dashboard">
-                <Button icon={<HiArrowRight className="h-4 w-4" />}>
-                  Dashboard
+                <Button size="sm" icon={<HiArrowRight className="h-4 w-4" />}>
+                  Get started
                 </Button>
               </Link>
             ) : (
               <>
-                <Link to="/login">
+                <Link to="/login" className="hidden sm:block">
                   <Button variant="ghost" size="sm">
                     Sign in
                   </Button>
+                </Link>
+                <Link
+                  to="/login"
+                  className="rounded-lg px-2 py-1.5 text-sm font-medium text-slate-600 hover:text-brand-600 sm:hidden dark:text-slate-300"
+                >
+                  Sign in
                 </Link>
                 <Link to="/register">
                   <Button size="sm">Get started</Button>
@@ -113,23 +126,18 @@ export function LandingPage() {
               language.
             </p>
 
-            <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-              <Link to="/insights">
-                <Button variant="secondary" size="lg">
-                  View market insights
-                </Button>
-              </Link>
+            <div className="mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
               {isReady && isAuthenticated ? (
                 <Link to="/dashboard">
-                  <Button size="lg" icon={<MdAgriculture className="h-5 w-5" />}>
-                    Go to my farms
+                  <Button size="lg" icon={<HiArrowRight className="h-5 w-5" />}>
+                    Get started
                   </Button>
                 </Link>
               ) : (
                 <>
                   <Link to="/register">
                     <Button size="lg" icon={<HiArrowRight className="h-5 w-5" />}>
-                      Start for free
+                      Get started
                     </Button>
                   </Link>
                   <Link to="/login">
@@ -139,6 +147,11 @@ export function LandingPage() {
                   </Link>
                 </>
               )}
+              <Link to="/insights">
+                <Button variant="secondary" size="lg">
+                  View market insights
+                </Button>
+              </Link>
             </div>
           </div>
 
@@ -212,7 +225,7 @@ export function LandingPage() {
               size="lg"
               className="bg-white text-brand-700 hover:bg-white/90"
             >
-              {isAuthenticated ? "Open dashboard" : "Create free account"}
+              {isAuthenticated ? "Get started" : "Create free account"}
             </Button>
           </Link>
         </div>
