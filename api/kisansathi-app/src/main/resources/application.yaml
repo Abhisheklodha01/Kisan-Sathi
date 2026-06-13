@@ -3,9 +3,9 @@ spring:
     name: kisansathi
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/kisan_mind}
-    username: ${DB_USERNAME:postgres}
-    password: ${DB_PASSWORD:postgres}
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/kisan_sathi}
+    username: ${DB_USERNAME:kisansathi}
+    password: ${DB_PASSWORD:Kisan@123}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -33,7 +33,7 @@ jwt:
   expiration-ms: ${JWT_EXPIRATION_MS:86400000}
 
 agents:
-  service-url: ${AGENTS_SERVICE_URL:https://kisan-sathi-ai.onrender.com}
+  service-url: ${AGENTS_SERVICE_URL:http://localhost:3000}
   connect-timeout-ms: ${AGENTS_CONNECT_TIMEOUT_MS:300000}
   read-timeout-ms: ${AGENTS_READ_TIMEOUT_MS:300000}
   max-retries: ${AGENTS_MAX_RETRIES:3}
