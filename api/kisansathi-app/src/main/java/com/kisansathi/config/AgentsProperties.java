@@ -9,7 +9,7 @@ public class AgentsProperties {
 
     private static final long FIVE_MINUTES_MS = 300_000;
 
-    private String serviceUrl = "https://kisan-sathi-ai.onrender.com";
+    private String serviceUrl = "http://localhost:3000";
     private long connectTimeoutMs = FIVE_MINUTES_MS;
     private long readTimeoutMs = FIVE_MINUTES_MS;
     private int maxRetries = 3;
