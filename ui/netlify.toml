@@ -7,13 +7,6 @@
 
 [build.environment]
   NODE_VERSION = "20"
-  VITE_NETLIFY = "true"
-
-# Production — https://mykisansathi.netlify.app
-[context.production.environment]
-  VITE_API_BASE_URL = "http://43.204.229.1/ai/v1"
-  VITE_NETLIFY = "true"
-  VITE_UI_ORIGIN = "https://mykisansathi.netlify.app"
 
 # SPA routing for React Router
 [[redirects]]
