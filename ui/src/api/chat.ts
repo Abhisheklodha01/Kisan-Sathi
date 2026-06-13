@@ -1,6 +1,8 @@
 import { apiClient } from "./client";
 import type { ApiResponse } from "../types/api";
 
+const CHAT_TIMEOUT_MS = 5 * 60 * 1000;
+
 type ChatResponseData = {
   reply: string;
   conversationId: string;
@@ -14,6 +16,7 @@ export async function sendChatMessage(payload: {
   const { data } = await apiClient.post<ApiResponse<ChatResponseData>>(
     "/agents/chat",
     payload,
+    { timeout: CHAT_TIMEOUT_MS },
   );
 
   if (!data.data) {

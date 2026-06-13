@@ -53,32 +53,54 @@ public class AgentsProxyController {
         copyHeader(request, headers, JwtAuthenticationFilter.HEADER_USER_EMAIL);
         copyHeader(request, headers, JwtAuthenticationFilter.HEADER_USER_ROLE);
 
-        try {
-            ResponseEntity<String> response = agentsRestTemplate.exchange(
-                    targetUrl,
-                    HttpMethod.POST,
-                    new HttpEntity<>(body, headers),
-                    String.class);
-            return ResponseEntity.status(response.getStatusCode()).body(response.getBody());
-        } catch (HttpStatusCodeException ex) {
-            log.warn(
-                    "Agents service returned {} for {}",
-                    ex.getStatusCode().value(),
-                    targetUrl);
-            return ResponseEntity.status(ex.getStatusCode()).body(ex.getResponseBodyAsString());
-        } catch (ResourceAccessException ex) {
-            log.error("Agents service unreachable at {}", targetUrl, ex);
-            return jsonError(
-                    HttpStatus.BAD_GATEWAY,
-                    502,
-                    "AI agents service is unreachable. Configure AGENTS_SERVICE_URL on the API "
-                            + "(current target: "
-                            + agentsProperties.getServiceUrl()
-                            + ").");
-        } catch (Exception ex) {
-            log.error("Agents proxy failed for {}", targetUrl, ex);
-            return jsonError(HttpStatus.BAD_GATEWAY, 502, "Failed to proxy request to AI agents service");
+        int maxAttempts = Math.max(1, agentsProperties.getMaxRetries() + 1);
+        Exception lastError = null;
+
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                ResponseEntity<String> response = agentsRestTemplate.exchange(
+                        targetUrl,
+                        HttpMethod.POST,
+                        new HttpEntity<>(body, headers),
+                        String.class);
+                return ResponseEntity.status(response.getStatusCode()).body(response.getBody());
+            } catch (HttpStatusCodeException ex) {
+                log.warn(
+                        "Agents service returned {} for {}",
+                        ex.getStatusCode().value(),
+                        targetUrl);
+                return ResponseEntity.status(ex.getStatusCode()).body(ex.getResponseBodyAsString());
+            } catch (ResourceAccessException ex) {
+                lastError = ex;
+                log.warn(
+                        "Agents service unreachable at {} attempt={}/{}: {}",
+                        targetUrl,
+                        attempt,
+                        maxAttempts,
+                        ex.getMessage());
+                if (attempt < maxAttempts) {
+                    sleep(agentsProperties.getRetryBackoffMs() * attempt);
+                    continue;
+                }
+                return jsonError(
+                        HttpStatus.BAD_GATEWAY,
+                        502,
+                        "AI agents service is waking up or unreachable. Please try again. Target: "
+                                + agentsProperties.getServiceUrl());
+            } catch (Exception ex) {
+                log.error("Agents proxy failed for {}", targetUrl, ex);
+                return jsonError(
+                        HttpStatus.BAD_GATEWAY,
+                        502,
+                        "Failed to proxy request to AI agents service");
+            }
         }
+
+        log.error("Agents proxy failed for {} after {} attempts", targetUrl, maxAttempts, lastError);
+        return jsonError(
+                HttpStatus.BAD_GATEWAY,
+                502,
+                "AI agents service is unreachable. Target: " + agentsProperties.getServiceUrl());
     }
 
     private ResponseEntity<String> jsonError(HttpStatus status, int code, String message) {
@@ -101,5 +123,16 @@ public class AgentsProxyController {
 
     private String trimTrailingSlash(String url) {
         return url.replaceAll("/+$", "");
+    }
+
+    private void sleep(long delayMs) {
+        if (delayMs <= 0) {
+            return;
+        }
+        try {
+            Thread.sleep(delayMs);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

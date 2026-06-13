@@ -125,7 +125,7 @@ export type WeatherSummary = {
 };
 
 export type AnalyticsDashboard = {
-  latestPriceDate: string;
+  latestPriceDate?: string | null;
   state?: string;
   district?: string;
   topMandis: TopMandi[];

@@ -7,7 +7,11 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "agents")
 public class AgentsProperties {
 
+    private static final long FIVE_MINUTES_MS = 300_000;
+
     private String serviceUrl = "https://kisan-sathi-ai.onrender.com";
-    private long connectTimeoutMs = 10_000;
-    private long readTimeoutMs = 120_000;
+    private long connectTimeoutMs = FIVE_MINUTES_MS;
+    private long readTimeoutMs = FIVE_MINUTES_MS;
+    private int maxRetries = 3;
+    private long retryBackoffMs = 5_000;
 }

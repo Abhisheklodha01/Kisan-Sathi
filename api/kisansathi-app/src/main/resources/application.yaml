@@ -34,8 +34,10 @@ jwt:
 
 agents:
   service-url: ${AGENTS_SERVICE_URL:https://kisan-sathi-ai.onrender.com}
-  connect-timeout-ms: ${AGENTS_CONNECT_TIMEOUT_MS:10000}
-  read-timeout-ms: ${AGENTS_READ_TIMEOUT_MS:120000}
+  connect-timeout-ms: ${AGENTS_CONNECT_TIMEOUT_MS:300000}
+  read-timeout-ms: ${AGENTS_READ_TIMEOUT_MS:300000}
+  max-retries: ${AGENTS_MAX_RETRIES:3}
+  retry-backoff-ms: ${AGENTS_RETRY_BACKOFF_MS:5000}
 
 app:
   cors:

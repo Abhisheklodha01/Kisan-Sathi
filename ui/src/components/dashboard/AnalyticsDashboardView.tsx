@@ -61,11 +61,16 @@ export function AnalyticsDashboardView({ data, title, subtitle }: Props) {
           {title}
         </h1>
         <p className="mt-1 text-slate-500 dark:text-slate-400">{subtitle}</p>
-        {data.latestPriceDate && (
+        {data.latestPriceDate ? (
           <p className="mt-2 text-sm text-brand-600 dark:text-brand-400">
             Latest mandi prices as of {formatDate(data.latestPriceDate)}
             {data.district ? ` · ${data.district}` : ""}
             {data.state ? `, ${data.state}` : ""}
+          </p>
+        ) : (
+          <p className="mt-2 text-sm text-amber-700 dark:text-amber-300">
+            No mandi price data synced yet for this region. Ask an admin to run market
+            data sync, then refresh.
           </p>
         )}
       </div>

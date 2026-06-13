@@ -55,7 +55,13 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
         LocalDate latestPriceDate = analyticsRepository.findLatestPriceDate(state, district);
         if (latestPriceDate == null) {
-            throw new ApiException(ApiErrorCode.NOT_FOUND, ApiErrorCode.MARKET_PRICES_NOT_FOUND);
+            return AnalyticsDashboardResponse.builder()
+                    .state(request.getState())
+                    .district(request.getDistrict())
+                    .topMandis(List.of())
+                    .topCrops(List.of())
+                    .weatherSummary(buildWeatherSummary(state, district))
+                    .build();
         }
 
         LocalDate trendStart = latestPriceDate.minusDays(trendDays);
