@@ -9,10 +9,12 @@ import { Button } from "../components/ui/Button";
 import { SearchAutocomplete } from "../components/ui/SearchAutocomplete";
 import { Spinner } from "../components/ui/Spinner";
 import { ThemeToggle } from "../components/ThemeToggle";
+import { useAuth } from "../context/AuthContext";
 import { getErrorMessage } from "../utils/errors";
 import type { AnalyticsDashboard } from "../types/api";
 
 export function PublicInsightsPage() {
+  const { isAuthenticated, isReady } = useAuth();
   const [state, setState] = useState("Maharashtra");
   const [district, setDistrict] = useState("");
   const [data, setData] = useState<AnalyticsDashboard | null>(null);
@@ -71,18 +73,34 @@ export function PublicInsightsPage() {
               <p className="text-xs text-slate-500">Public market & weather analytics</p>
             </div>
           </Link>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <ThemeToggle />
-            <Link to="/login">
-              <Button variant="secondary" size="sm">
-                Sign in
-              </Button>
-            </Link>
-            <Link to="/register">
-              <Button size="sm" icon={<HiArrowRight className="h-4 w-4" />}>
-                Get started
-              </Button>
-            </Link>
+            {isReady && isAuthenticated ? (
+              <Link to="/dashboard">
+                <Button size="sm" icon={<HiArrowRight className="h-4 w-4" />}>
+                  Get started
+                </Button>
+              </Link>
+            ) : (
+              <>
+                <Link to="/login" className="hidden sm:block">
+                  <Button variant="secondary" size="sm">
+                    Sign in
+                  </Button>
+                </Link>
+                <Link
+                  to="/login"
+                  className="rounded-lg px-2 py-1.5 text-sm font-medium text-slate-600 hover:text-brand-600 sm:hidden dark:text-slate-300"
+                >
+                  Sign in
+                </Link>
+                <Link to="/register">
+                  <Button size="sm" icon={<HiArrowRight className="h-4 w-4" />}>
+                    Get started
+                  </Button>
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>

@@ -18,7 +18,7 @@ import { getErrorMessage } from "../utils/errors";
 import { useAuth } from "./AuthContext";
 
 const STORAGE_KEY = "kisansathi_sync_jobs";
-const POLL_MS = 2500;
+const POLL_MS = 60_000;
 
 export type SyncUiStatus =
   | "idle"
@@ -27,6 +27,10 @@ export type SyncUiStatus =
   | "completed"
   | "stopped"
   | "error";
+
+function isActiveStatus(status: SyncUiStatus): boolean {
+  return status === "starting" || status === "running";
+}
 
 export type SyncJobState = {
   status: SyncUiStatus;
@@ -141,12 +145,18 @@ export function SyncJobsProvider({ children }: { children: ReactNode }) {
     }
   }, [isAdmin, updateStates]);
 
+  const hasRunningJobs = useMemo(
+    () => Object.values(states).some((s) => isActiveStatus(s.status)),
+    [states],
+  );
+
   useEffect(() => {
-    if (!isAdmin) return;
+    if (!isAdmin || !hasRunningJobs) return;
+
     void pollRunningJobs();
     const id = window.setInterval(() => void pollRunningJobs(), POLL_MS);
     return () => window.clearInterval(id);
-  }, [isAdmin, pollRunningJobs]);
+  }, [isAdmin, hasRunningJobs, pollRunningJobs]);
 
   const triggerSync = useCallback(
     async (job: SyncJobType) => {
@@ -180,17 +190,12 @@ export function SyncJobsProvider({ children }: { children: ReactNode }) {
 
   const stopSync = useCallback(
     async (job: SyncJobType) => {
-      updateStates((prev) => ({
-        ...prev,
-        [job]: { status: "running", message: "Stopping…" },
-      }));
       try {
         await stopSyncJob(job);
         updateStates((prev) => ({
           ...prev,
           [job]: { status: "stopped", message: "Stop requested" },
         }));
-        void pollRunningJobs();
       } catch (err) {
         updateStates((prev) => ({
           ...prev,
@@ -212,7 +217,6 @@ export function SyncJobsProvider({ children }: { children: ReactNode }) {
         weather: { status: "stopped", message: "Stop requested" },
         "data-gov": { status: "stopped", message: "Stop requested" },
       }));
-      void pollRunningJobs();
     } catch (err) {
       const message = getErrorMessage(err, "Failed to stop syncs");
       updateStates((prev) => ({
@@ -223,14 +227,6 @@ export function SyncJobsProvider({ children }: { children: ReactNode }) {
       setStoppingAll(false);
     }
   }, [pollRunningJobs, updateStates]);
-
-  const hasRunningJobs = useMemo(
-    () =>
-      Object.values(states).some(
-        (s) => s.status === "running" || s.status === "starting",
-      ),
-    [states],
-  );
 
   const value = useMemo(
     () => ({
