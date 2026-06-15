@@ -87,6 +87,23 @@ export async function createCrop(payload: {
   return data.data;
 }
 
+export async function updateCrop(
+  id: number,
+  payload: {
+    cropName?: string;
+    season?: Season;
+    sowingMonth?: string;
+    waterSource?: WaterSource;
+  },
+): Promise<FarmCrop> {
+  const { data } = await apiClient.put<ApiResponse<FarmCrop>>(
+    `/farm-crops/update-crop/${id}`,
+    payload,
+  );
+  if (!data.data) throw new Error(data.message);
+  return data.data;
+}
+
 export async function getSoilByFarm(farmId: number): Promise<FarmSoil | null> {
   try {
     const { data } = await apiClient.get<ApiResponse<FarmSoil>>(

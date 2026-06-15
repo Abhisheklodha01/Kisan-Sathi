@@ -10,7 +10,7 @@ import type { AgentContext } from "../types/agent-context";
 const farmAdvisorTool = farmAdvisorAgent.asTool({
   toolName: "farm_advisor",
   toolDescription:
-    "Consult the farm specialist for crop, soil, fertilizer, irrigation, season advice, and detailed farm data.",
+    "Farm specialist for ALL crop, soil, fertilizer, pest, disease, irrigation, season, and sowing/harvest questions. Uses saved farm data when available; always answers generic agriculture questions from expert knowledge.",
   parameters: z.object({
     input: z.string().describe("The farmer's question with any relevant context"),
     farmId: z
@@ -33,7 +33,7 @@ const farmAdvisorTool = farmAdvisorAgent.asTool({
 const marketAdvisorTool = marketAdvisorAgent.asTool({
   toolName: "market_advisor",
   toolDescription:
-    "Consult the market specialist for mandi prices, crop selling timing, and price comparisons.",
+    "Market specialist for mandi prices, selling timing, storage, and crop marketing. Fetches live prices when available; always gives general selling advice when prices are missing.",
   parameters: z.object({
     input: z.string().describe("The farmer's market or price question"),
     farmId: z
@@ -59,7 +59,7 @@ const marketAdvisorTool = marketAdvisorAgent.asTool({
 const weatherAdvisorTool = weatherAdvisorAgent.asTool({
   toolName: "weather_advisor",
   toolDescription:
-    "Consult the weather specialist for 7-day forecast and rain/irrigation planning.",
+    "Weather specialist for forecasts, rain, irrigation timing, and field work planning. Uses village forecast when available; always gives seasonal weather farming guidance when forecast is missing.",
   parameters: z.object({
     input: z.string().describe("The farmer's weather question"),
     farmId: z

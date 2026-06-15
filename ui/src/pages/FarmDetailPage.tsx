@@ -4,20 +4,25 @@ import {
   HiArrowLeft,
   HiChatBubbleLeftRight,
   HiMapPin,
+  HiPencil,
+  HiPlus,
   HiTrash,
 } from "react-icons/hi2";
 import { GiPlantRoots, GiWheat } from "react-icons/gi";
 import {
+  createCrop,
   deleteFarm,
   getCurrentCrop,
   getFarm,
   getSoilByFarm,
+  updateCrop,
 } from "../api/farms";
+import { FarmCropForm } from "../components/farm/FarmCropForm";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Spinner } from "../components/ui/Spinner";
-import type { Farm, FarmCrop, FarmSoil } from "../types/api";
+import type { Farm, FarmCrop, FarmSoil, Season, WaterSource } from "../types/api";
 
 export function FarmDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -27,21 +32,23 @@ export function FarmDetailPage() {
   const [soil, setSoil] = useState<FarmSoil | null>(null);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
+  const [showCropForm, setShowCropForm] = useState(false);
+
+  const loadFarmData = async (farmId: number) => {
+    const [f, c, s] = await Promise.all([
+      getFarm(farmId),
+      getCurrentCrop(farmId),
+      getSoilByFarm(farmId),
+    ]);
+    setFarm(f);
+    setCrop(c);
+    setSoil(s);
+  };
 
   useEffect(() => {
     if (!id) return;
     const farmId = Number(id);
-    Promise.all([
-      getFarm(farmId),
-      getCurrentCrop(farmId),
-      getSoilByFarm(farmId),
-    ])
-      .then(([f, c, s]) => {
-        setFarm(f);
-        setCrop(c);
-        setSoil(s);
-      })
-      .finally(() => setLoading(false));
+    void loadFarmData(farmId).finally(() => setLoading(false));
   }, [id]);
 
   const handleDelete = async () => {
@@ -55,10 +62,28 @@ export function FarmDetailPage() {
     }
   };
 
+  const handleCropSubmit = async (payload: {
+    cropName: string;
+    season: Season;
+    sowingMonth: string;
+    waterSource: WaterSource;
+  }) => {
+    if (!farm) throw new Error("Farm not found");
+
+    if (crop) {
+      return updateCrop(crop.id, payload);
+    }
+
+    return createCrop({
+      farmId: farm.id,
+      ...payload,
+    });
+  };
+
   if (loading) return <Spinner className="py-20" />;
   if (!farm) {
     return (
-      <div className="text-center py-20">
+      <div className="py-20 text-center">
         <p className="text-slate-500">Farm not found</p>
         <Link to="/dashboard" className="mt-4 inline-block text-brand-600">
           Back to farms
@@ -116,15 +141,45 @@ export function FarmDetailPage() {
 
       <div className="grid gap-5 md:grid-cols-2">
         <Card>
-          <div className="mb-4 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-900/30">
-              <GiWheat className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-900/30">
+                <GiWheat className="h-5 w-5 text-amber-600 dark:text-amber-400" />
+              </div>
+              <h3 className="font-semibold text-slate-800 dark:text-slate-200">
+                Current Crop
+              </h3>
             </div>
-            <h3 className="font-semibold text-slate-800 dark:text-slate-200">
-              Current Crop
-            </h3>
+            {!showCropForm && (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={
+                  crop ? (
+                    <HiPencil className="h-4 w-4" />
+                  ) : (
+                    <HiPlus className="h-4 w-4" />
+                  )
+                }
+                onClick={() => setShowCropForm(true)}
+              >
+                {crop ? "Edit" : "Add crop"}
+              </Button>
+            )}
           </div>
-          {crop ? (
+
+          {showCropForm ? (
+            <FarmCropForm
+              farm={farm}
+              crop={crop}
+              onCancel={() => setShowCropForm(false)}
+              onSaved={(saved) => {
+                setCrop(saved);
+                setShowCropForm(false);
+              }}
+              onSubmit={handleCropSubmit}
+            />
+          ) : crop ? (
             <dl className="space-y-3 text-sm">
               <div className="flex justify-between">
                 <dt className="text-slate-500">Crop</dt>
@@ -146,7 +201,10 @@ export function FarmDetailPage() {
               </div>
             </dl>
           ) : (
-            <p className="text-sm text-slate-500">No crop recorded yet</p>
+            <p className="text-sm text-slate-500">
+              No crop recorded yet. Add your current crop so Kisansathi AI can
+              give better advice.
+            </p>
           )}
         </Card>
 
