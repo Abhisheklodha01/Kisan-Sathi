@@ -11,18 +11,21 @@ import {
 import { GiPlantRoots, GiWheat } from "react-icons/gi";
 import {
   createCrop,
+  createSoil,
   deleteFarm,
   getCurrentCrop,
   getFarm,
   getSoilByFarm,
   updateCrop,
+  updateSoil,
 } from "../api/farms";
 import { FarmCropForm } from "../components/farm/FarmCropForm";
+import { FarmSoilForm } from "../components/farm/FarmSoilForm";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Spinner } from "../components/ui/Spinner";
-import type { Farm, FarmCrop, FarmSoil, Season, WaterSource } from "../types/api";
+import type { Farm, FarmCrop, FarmSoil, Season, SoilColor, WaterSource } from "../types/api";
 
 export function FarmDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -33,6 +36,7 @@ export function FarmDetailPage() {
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
   const [showCropForm, setShowCropForm] = useState(false);
+  const [showSoilForm, setShowSoilForm] = useState(false);
 
   const loadFarmData = async (farmId: number) => {
     const [f, c, s] = await Promise.all([
@@ -75,6 +79,23 @@ export function FarmDetailPage() {
     }
 
     return createCrop({
+      farmId: farm.id,
+      ...payload,
+    });
+  };
+
+  const handleSoilSubmit = async (payload: {
+    soilColor: SoilColor;
+    getsWaterlogged: boolean;
+    lastFertilizerUsed: string;
+  }) => {
+    if (!farm) throw new Error("Farm not found");
+
+    if (soil) {
+      return updateSoil(soil.id, payload);
+    }
+
+    return createSoil({
       farmId: farm.id,
       ...payload,
     });
@@ -209,15 +230,44 @@ export function FarmDetailPage() {
         </Card>
 
         <Card>
-          <div className="mb-4 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-earth-400/20">
-              <GiPlantRoots className="h-5 w-5 text-earth-500" />
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-earth-400/20">
+                <GiPlantRoots className="h-5 w-5 text-earth-500" />
+              </div>
+              <h3 className="font-semibold text-slate-800 dark:text-slate-200">
+                Soil Profile
+              </h3>
             </div>
-            <h3 className="font-semibold text-slate-800 dark:text-slate-200">
-              Soil Profile
-            </h3>
+            {!showSoilForm && (
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={
+                  soil ? (
+                    <HiPencil className="h-4 w-4" />
+                  ) : (
+                    <HiPlus className="h-4 w-4" />
+                  )
+                }
+                onClick={() => setShowSoilForm(true)}
+              >
+                {soil ? "Edit" : "Add soil"}
+              </Button>
+            )}
           </div>
-          {soil ? (
+
+          {showSoilForm ? (
+            <FarmSoilForm
+              soil={soil}
+              onCancel={() => setShowSoilForm(false)}
+              onSaved={(saved) => {
+                setSoil(saved);
+                setShowSoilForm(false);
+              }}
+              onSubmit={handleSoilSubmit}
+            />
+          ) : soil ? (
             <dl className="space-y-3 text-sm">
               <div className="flex justify-between">
                 <dt className="text-slate-500">Color</dt>
@@ -241,7 +291,10 @@ export function FarmDetailPage() {
               </div>
             </dl>
           ) : (
-            <p className="text-sm text-slate-500">No soil record yet</p>
+            <p className="text-sm text-slate-500">
+              No soil profile yet. Add soil details so Kisansathi AI can suggest
+              better fertilizers and crops.
+            </p>
           )}
         </Card>
       </div>

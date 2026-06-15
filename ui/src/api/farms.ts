@@ -129,6 +129,22 @@ export async function createSoil(payload: {
   return data.data;
 }
 
+export async function updateSoil(
+  id: number,
+  payload: {
+    soilColor?: SoilColor;
+    getsWaterlogged?: boolean;
+    lastFertilizerUsed?: string;
+  },
+): Promise<FarmSoil> {
+  const { data } = await apiClient.put<ApiResponse<FarmSoil>>(
+    `/farm-soil/update-soil/${id}`,
+    payload,
+  );
+  if (!data.data) throw new Error(data.message);
+  return data.data;
+}
+
 export async function searchVillages(name: string): Promise<Village[]> {
   const { data } = await apiClient.get<ApiResponse<Village[]>>(
     "/villages/search",
